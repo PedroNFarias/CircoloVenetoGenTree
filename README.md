@@ -291,14 +291,4 @@ SELECT * FROM "People";
 SELECT * FROM "Relationships";
 ```
 
-## 10) Próximos passos recomendados
-
-1. Implementar autenticação (JWT).
-2. Adicionar paginação e busca de pessoas.
-3. Implementar visualização gráfica da árvore.
-4. Criar testes automatizados:
-   - Backend: Jest + Supertest
-   - Frontend: Karma/Jasmine ou Jest
-5. Dockerizar backend, frontend e PostgreSQL com Docker Compose.
-
 ---
