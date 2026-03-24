@@ -215,6 +215,8 @@ ng generate service core/services/person
 ng generate service core/services/relationship
 ```
 
+Observação: o Angular CLI pode normalizar automaticamente nomes de arquivos para `kebab-case` em alguns artefatos gerados. O importante aqui é evitar `_` e manter consistência no padrão adotado.
+
 ### 5.3 Rodar frontend
 
 ```bash
