@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { z } from "zod";
 import { v4 as uuidv4 } from "uuid";
 import { pool } from "../config/database";
+import { id } from "zod/v4/locales";
 
 const personPayloadSchema = z.object({
   firstName: z.string().min(1),
@@ -47,7 +48,7 @@ export async function createPerson(req: Request, res: Response): Promise<void> {
 export async function getPersonById(req: Request, res: Response): Promise<void> {
   const { id } = req.params;
 
-  const result = await pool.query(`SELECT * FROM "People" WHERE "id" = $1`, [id]);
+  const result = await pool.query('SELECT * FROM "People" WHERE "id" = $1', [id]);
 
   if (!result.rowCount) {
     res.status(404).json({ message: "Pessoa não encontrada." });
@@ -112,6 +113,12 @@ export async function deletePerson(req: Request, res: Response): Promise<void> {
   }
 
   res.status(204).send();
+}
+
+export async function getAllPeople(req: Request, res: Response): Promise<void> {
+  const result = await pool.query(`SELECT * FROM "People" ORDER BY "firstName" ASC`);
+
+  res.status(200).json(result.rows);
 }
 
 export async function getPersonRelations(req: Request, res: Response): Promise<void> {
