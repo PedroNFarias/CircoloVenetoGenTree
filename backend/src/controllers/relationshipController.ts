@@ -17,7 +17,7 @@ function getInverseRelationType(relationType: RelationType): RelationType {
 }
 
 export async function createRelationship(req: Request, res: Response): Promise<void> {
-  const parseResult = relationSchema.safeParse(req.body);
+  const parseResult = relationSchema.safeParse(req.body); 
 
   if (!parseResult.success) {
     res.status(400).json({ errors: parseResult.error.flatten() });
