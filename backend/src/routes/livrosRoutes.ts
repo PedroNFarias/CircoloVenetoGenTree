@@ -9,8 +9,8 @@ import {
 
 export const livrosRoutes = Router();
 
-livrosRoutes.post("/", createLivros);
-livrosRoutes.get("/", getAllLivros);
-livrosRoutes.get("/:id", getLivroById);
-livrosRoutes.put("/:id", updateLivro);
-livrosRoutes.delete("/:id", deleteLivro);
+livrosRoutes.post("/createLivros", createLivros);
+livrosRoutes.get("/getAllLivros", getAllLivros);
+livrosRoutes.get("/getLivroById/:id", getLivroById);
+livrosRoutes.put("/updateLivro/:id", updateLivro);
+livrosRoutes.delete("/deleteLivro/:id", deleteLivro);

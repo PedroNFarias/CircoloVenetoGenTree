@@ -9,11 +9,11 @@ import {
 
 export const cidadeRoutes = Router();
 
-cidadeRoutes.post("/", createCidade);
-cidadeRoutes.get("/", getAllCidades);
-cidadeRoutes.get("/:id", getCidadeById);
-cidadeRoutes.put("/:id", updateCidade);
-cidadeRoutes.delete("/:id", deleteCidade);
+cidadeRoutes.post("/createCidade", createCidade);
+cidadeRoutes.get("/getAllCidades", getAllCidades);
+cidadeRoutes.get("/getCidadeById/:id", getCidadeById);
+cidadeRoutes.put("/updateCidade/:id", updateCidade);
+cidadeRoutes.delete("/deleteCidade/:id", deleteCidade);
 
 
 
