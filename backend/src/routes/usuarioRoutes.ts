@@ -8,10 +8,10 @@ import{
     deleteUsuario
 } from  "../controllers/usuarioController";
 
-const router = Router();
+export const usuarioRoutes = Router();
 
-router.post("/", createUsuario);
-router.get("/", getAllUsuarios);
-router.get("/:id", getUsuarioById);
-router.put("/:id", updateUsuario);
-router.delete("/:id", deleteUsuario);
+usuarioRoutes.post("/", createUsuario);
+usuarioRoutes.get("/", getAllUsuarios);
+usuarioRoutes.get("/:id", getUsuarioById);
+usuarioRoutes.put("/:id", updateUsuario);
+usuarioRoutes.delete("/:id", deleteUsuario);

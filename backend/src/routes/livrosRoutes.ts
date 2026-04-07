@@ -7,10 +7,10 @@ import {
     deleteLivro
 } from "../controllers/livrosController";
 
-const router = Router();
+export const livrosRoutes = Router();
 
-router.post("/", createLivros);
-router.get("/", getAllLivros);
-router.get("/:id", getLivroById);
-router.put("/:id", updateLivro);
-router.delete("/:id", deleteLivro);
+livrosRoutes.post("/", createLivros);
+livrosRoutes.get("/", getAllLivros);
+livrosRoutes.get("/:id", getLivroById);
+livrosRoutes.put("/:id", updateLivro);
+livrosRoutes.delete("/:id", deleteLivro);
