@@ -22,6 +22,7 @@ export async function createPerson(req: Request, res: Response): Promise<void> {
   }
 
   const payload = parseResult.data;
+  console.log("Payload recebido: " + JSON.stringify(payload));
   const id = uuidv4();
 
   const result = await pool.query(

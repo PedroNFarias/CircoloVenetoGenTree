@@ -10,6 +10,11 @@ const usuarioSchema = z.object({
     cargo: z.string().min(1)
 });
 
+const loginSchema = z.object({
+    email: z.string().email(),
+    senha: z.string().min(1)
+});
+
 export async function createUsuario(req: Request, res: Response): Promise<void>{
     const ParseResult = usuarioSchema.safeParse(req.body);
     if(!ParseResult.success){
@@ -35,6 +40,29 @@ export async function getAllUsuarios(req: Request, res: Response): Promise<void>
     );
 
     res.status(200).json(result.rows);
+}
+
+export async function loginUsuario(req: Request, res: Response): Promise<void> {
+    const parseResult = loginSchema.safeParse(req.body);
+
+    if (!parseResult.success) {
+        res.status(400).json({ errors: parseResult.error.flatten() });
+        return;
+    }
+
+    const { email, senha } = parseResult.data;
+
+    const result = await pool.query(
+        `SELECT "id", "nome", "email", "cargo" FROM "usuarios" WHERE "email" = $1 AND "senha" = $2 LIMIT 1`,
+        [email, senha]
+    );
+
+    if (!result.rowCount) {
+        res.status(401).json({ message: "Email ou senha inválidos." });
+        return;
+    }
+
+    res.status(200).json(result.rows[0]);
 }
 
 export async function getUsuarioById(req: Request, res: Response): Promise<void>{
