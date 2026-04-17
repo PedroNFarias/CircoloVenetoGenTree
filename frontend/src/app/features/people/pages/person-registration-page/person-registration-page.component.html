@@ -1,0 +1,222 @@
+<main class="registration-page">
+  <header class="hero">
+    <h1>Cadastro Genealogico</h1>
+    <p>Registre informacoes do associado e do conjuge para fortalecer a memoria das familias italianas.</p>
+    <a routerLink="/login">Voltar para login</a>
+  </header>
+
+  <form class="registration-grid" [formGroup]="cadastroForm" (ngSubmit)="salvarCadastro()">
+    @if (submitError()) {
+      <p class="feedback feedback-error">{{ submitError() }}</p>
+    }
+    @if (submitSuccess()) {
+      <p class="feedback feedback-success">{{ submitSuccess() }}</p>
+    }
+
+    <section class="card">
+      <h2>Digite as informacoes</h2>
+
+      <div class="field-grid two-columns">
+        <div class="field">
+          <label for="nome">Nome</label>
+          <input id="nome" formControlName="nome" type="text" />
+          @if (hasError('nome', 'required')) {
+            <small class="field-error">Nome do titular e obrigatorio.</small>
+          }
+        </div>
+        <div class="field">
+          <label for="sobrenome">Sobrenome</label>
+          <input id="sobrenome" formControlName="sobrenome" type="text" />
+          @if (hasError('sobrenome', 'required')) {
+            <small class="field-error">Sobrenome do titular e obrigatorio.</small>
+          }
+        </div>
+      </div>
+
+      <div class="field-grid two-columns">
+        <div class="field">
+          <label>Data de Nascimento</label>
+          <div class="date-fields">
+            <input formControlName="nascimentoDia" type="text" placeholder="DD" />
+            <input formControlName="nascimentoMes" type="text" placeholder="MM" />
+            <input formControlName="nascimentoAno" type="text" placeholder="YYYY" />
+          </div>
+          @if (hasError('nascimentoDia', 'pattern') || hasError('nascimentoMes', 'pattern') || hasError('nascimentoAno', 'pattern')) {
+            <small class="field-error">Use formato DD/MM/YYYY.</small>
+          }
+        </div>
+        <div class="field">
+          <label for="cidadeNascimento">Cidade de Nascimento</label>
+          <input id="cidadeNascimento" formControlName="cidadeNascimento" type="text" />
+        </div>
+      </div>
+
+      <div class="field-grid two-columns">
+        <div class="field">
+          <label>Data de Obito</label>
+          <div class="date-fields">
+            <input formControlName="obitoDia" type="text" placeholder="DD" />
+            <input formControlName="obitoMes" type="text" placeholder="MM" />
+            <input formControlName="obitoAno" type="text" placeholder="YYYY" />
+          </div>
+          @if (hasError('obitoDia', 'pattern') || hasError('obitoMes', 'pattern') || hasError('obitoAno', 'pattern')) {
+            <small class="field-error">Use formato DD/MM/YYYY.</small>
+          }
+        </div>
+        <div class="field">
+          <label for="livroFonte">Livro Fonte</label>
+          <input id="livroFonte" formControlName="livroFonte" type="text" />
+        </div>
+      </div>
+
+      <div class="field-grid two-columns">
+        <div class="field">
+          <label>Data de Casamento</label>
+          <div class="date-fields">
+            <input formControlName="casamentoDia" type="text" placeholder="DD" />
+            <input formControlName="casamentoMes" type="text" placeholder="MM" />
+            <input formControlName="casamentoAno" type="text" placeholder="YYYY" />
+          </div>
+          @if (hasError('casamentoDia', 'pattern') || hasError('casamentoMes', 'pattern') || hasError('casamentoAno', 'pattern')) {
+            <small class="field-error">Use formato DD/MM/YYYY.</small>
+          }
+        </div>
+        <div class="field">
+          <label for="cidadeCasamento">Cidade de Casamento</label>
+          <input id="cidadeCasamento" formControlName="cidadeCasamento" type="text" />
+        </div>
+      </div>
+
+      <div class="field-grid two-columns">
+        <div class="field">
+          <label>Data de Imigracao</label>
+          <div class="date-fields">
+            <input formControlName="imigracaoDia" type="text" placeholder="DD" />
+            <input formControlName="imigracaoMes" type="text" placeholder="MM" />
+            <input formControlName="imigracaoAno" type="text" placeholder="YYYY" />
+          </div>
+          @if (hasError('imigracaoDia', 'pattern') || hasError('imigracaoMes', 'pattern') || hasError('imigracaoAno', 'pattern')) {
+            <small class="field-error">Use formato DD/MM/YYYY.</small>
+          }
+        </div>
+        <div class="field two-items">
+          <div>
+            <label for="sexo">Sexo</label>
+            <select id="sexo" formControlName="sexo">
+              <option value="">Selecione</option>
+              <option value="M">Masculino</option>
+              <option value="F">Feminino</option>
+              <option value="O">Outro</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="observacoes">Observacoes</label>
+        <textarea id="observacoes" rows="3" formControlName="observacoes"></textarea>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Digite as informacoes do conjuge</h2>
+
+      <div class="field-grid two-columns">
+        <div class="field">
+          <label for="conjugeNome">Nome</label>
+          <input id="conjugeNome" formControlName="conjugeNome" type="text" />
+        </div>
+        <div class="field">
+          <label for="conjugeSobrenome">Sobrenome</label>
+          <input id="conjugeSobrenome" formControlName="conjugeSobrenome" type="text" />
+        </div>
+      </div>
+
+      <div class="field-grid two-columns">
+        <div class="field">
+          <label>Data de Nascimento</label>
+          <div class="date-fields">
+            <input formControlName="conjugeNascimentoDia" type="text" placeholder="DD" />
+            <input formControlName="conjugeNascimentoMes" type="text" placeholder="MM" />
+            <input formControlName="conjugeNascimentoAno" type="text" placeholder="YYYY" />
+          </div>
+          @if (hasError('conjugeNascimentoDia', 'pattern') || hasError('conjugeNascimentoMes', 'pattern') || hasError('conjugeNascimentoAno', 'pattern')) {
+            <small class="field-error">Use formato DD/MM/YYYY.</small>
+          }
+        </div>
+        <div class="field">
+          <label for="conjugeCidadeNascimento">Cidade de Nascimento</label>
+          <input id="conjugeCidadeNascimento" formControlName="conjugeCidadeNascimento" type="text" />
+        </div>
+      </div>
+
+      <div class="field-grid two-columns">
+        <div class="field">
+          <label>Data de Obito</label>
+          <div class="date-fields">
+            <input formControlName="conjugeObitoDia" type="text" placeholder="DD" />
+            <input formControlName="conjugeObitoMes" type="text" placeholder="MM" />
+            <input formControlName="conjugeObitoAno" type="text" placeholder="YYYY" />
+          </div>
+          @if (hasError('conjugeObitoDia', 'pattern') || hasError('conjugeObitoMes', 'pattern') || hasError('conjugeObitoAno', 'pattern')) {
+            <small class="field-error">Use formato DD/MM/YYYY.</small>
+          }
+        </div>
+        <div class="field">
+          <label>Data de Imigracao</label>
+          <div class="date-fields">
+            <input formControlName="conjugeImigracaoDia" type="text" placeholder="DD" />
+            <input formControlName="conjugeImigracaoMes" type="text" placeholder="MM" />
+            <input formControlName="conjugeImigracaoAno" type="text" placeholder="YYYY" />
+          </div>
+          @if (hasError('conjugeImigracaoDia', 'pattern') || hasError('conjugeImigracaoMes', 'pattern') || hasError('conjugeImigracaoAno', 'pattern')) {
+            <small class="field-error">Use formato DD/MM/YYYY.</small>
+          }
+        </div>
+      </div>
+
+      <div class="field-grid two-columns">
+        <div class="field">
+          <label>Data de Casamento</label>
+          <div class="date-fields">
+            <input formControlName="conjugeCasamentoDia" type="text" placeholder="DD" />
+            <input formControlName="conjugeCasamentoMes" type="text" placeholder="MM" />
+            <input formControlName="conjugeCasamentoAno" type="text" placeholder="YYYY" />
+          </div>
+          @if (hasError('conjugeCasamentoDia', 'pattern') || hasError('conjugeCasamentoMes', 'pattern') || hasError('conjugeCasamentoAno', 'pattern')) {
+            <small class="field-error">Use formato DD/MM/YYYY.</small>
+          }
+        </div>
+        <div class="field">
+          <label for="conjugeCidadeCasamento">Cidade de Casamento</label>
+          <input id="conjugeCidadeCasamento" formControlName="conjugeCidadeCasamento" type="text" />
+        </div>
+      </div>
+
+      <div class="field-grid two-columns">
+        <div class="field">
+          <label for="conjugeLivroFonte">Livro Fonte</label>
+          <input id="conjugeLivroFonte" formControlName="conjugeLivroFonte" type="text" />
+        </div>
+        <div class="field">
+          <label for="conjugeSexo">Sexo</label>
+          <select id="conjugeSexo" formControlName="conjugeSexo">
+            <option value="">Selecione</option>
+            <option value="M">Masculino</option>
+            <option value="F">Feminino</option>
+            <option value="O">Outro</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="conjugeObservacoes">Observacoes</label>
+        <textarea id="conjugeObservacoes" rows="3" formControlName="conjugeObservacoes"></textarea>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button type="submit" [disabled]="isSubmitting()">{{ isSubmitting() ? 'Salvando...' : 'Salvar cadastro' }}</button>
+    </div>
+  </form>
+</main>

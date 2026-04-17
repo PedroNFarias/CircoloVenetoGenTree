@@ -1,0 +1,50 @@
+<main class="login-page">
+  <section class="brand-panel">
+    <p class="tag">Associazione Culturale</p>
+    <h1>Circolo Veneto</h1>
+    <p class="subtitle">Conectando familias, historias e tradicoes italianas no Rio Grande do Sul.</p>
+
+    <ul>
+      <li>Preserve registros historicos com facilidade</li>
+      <li>Monte arvores familiares colaborativas</li>
+      <li>Acesse dados com seguranca e rapidez</li>
+    </ul>
+  </section>
+
+  <section class="form-panel">
+    <h2>Iniciar sessao</h2>
+    <p class="helper">Entre para continuar seu trabalho.</p>
+    @if (errorMessage()) {
+      <p class="feedback feedback-error">{{ errorMessage() }}</p>
+    }
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      <label for="email">Email</label>
+      <input id="email" type="email" placeholder="nome@circoloveneto.org" formControlName="email" />
+      @if (hasError('email', 'required')) {
+        <small class="field-error">Informe o email.</small>
+      }
+      @if (hasError('email', 'email')) {
+        <small class="field-error">Digite um email valido.</small>
+      }
+
+      <label for="senha">Senha</label>
+      <input id="senha" type="password" placeholder="Digite sua senha" formControlName="senha" />
+      @if (hasError('senha', 'required')) {
+        <small class="field-error">Informe a senha.</small>
+      }
+      @if (hasError('senha', 'minlength')) {
+        <small class="field-error">A senha deve ter ao menos 6 caracteres.</small>
+      }
+
+      <label class="checkbox-label" for="lembrarAcesso">
+        <input id="lembrarAcesso" type="checkbox" formControlName="lembrarAcesso" />
+        Manter conectado neste dispositivo
+      </label>
+
+      <button type="submit" [disabled]="isSubmitting()">{{ isSubmitting() ? 'Entrando...' : 'Entrar' }}</button>
+    </form>
+
+    <a routerLink="/cadastro-pessoas" class="cta-link">Ir para cadastro de pessoas</a>
+  </section>
+</main>
