@@ -6,5 +6,5 @@ import {
 
 export const relationshipRoutes = Router();
 
-relationshipRoutes.post("/", createRelationship);
-relationshipRoutes.delete("/:id", deleteRelationship);
+relationshipRoutes.post("/createRelationship", createRelationship);
+relationshipRoutes.delete("/deleteRelationship/:id", deleteRelationship);
