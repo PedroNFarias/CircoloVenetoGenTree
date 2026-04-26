@@ -1,4 +1,5 @@
 <main class="login-page">
+  <a routerLink="/menu" class="back-to-menu">Voltar ao menu</a>
   <section class="brand-panel">
     <p class="tag">Associazione Culturale</p>
     <h1>Circolo Veneto</h1>
@@ -44,7 +45,5 @@
 
       <button type="submit" [disabled]="isSubmitting()">{{ isSubmitting() ? 'Entrando...' : 'Entrar' }}</button>
     </form>
-
-    <a routerLink="/cadastro-pessoas" class="cta-link">Ir para cadastro de pessoas</a>
   </section>
 </main>

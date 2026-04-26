@@ -1,7 +1,7 @@
 export type RelationType = "SPOUSE" | "PARENT" | "CHILD" | "SIBLING";
 
 export type Person = {
-  id: string;
+  id: number;
   firstName: string;
   lastName: string | null;
   gender: string | null;
@@ -14,8 +14,8 @@ export type Person = {
 
 export type Relationship = {
   id: string;
-  personId: string;
-  relatedPersonId: string;
+  personId: number;
+  relatedPersonId: number;
   relationType: RelationType;
   createdAt: string;
 };

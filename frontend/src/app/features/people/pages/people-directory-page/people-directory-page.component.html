@@ -1,0 +1,155 @@
+<main class="directory-page">
+  <a routerLink="/menu" class="back-to-menu">Voltar ao menu</a>
+  <header class="directory-hero">
+    <div>
+      <p class="eyebrow">Consulta genealogica</p>
+      <h1>Pessoas cadastradas</h1>
+      <p>Encontre rapidamente uma pessoa e consulte os pais, filhos e conjuge ja vinculados a ela.</p>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <p class="feedback feedback-error">{{ errorMessage() }}</p>
+  }
+
+  <section class="directory-layout">
+    <aside class="directory-sidebar">
+      <div class="search-card">
+        <label for="searchPerson">Buscar pessoa</label>
+        <input
+          id="searchPerson"
+          type="text"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="updateSearchTerm($event)"
+          placeholder="Digite nome, sobrenome ou ID"
+        />
+      </div>
+
+      <section class="list-card">
+        <div class="list-header">
+          <h2>Resultados</h2>
+          <span>{{ filteredPeople().length }}</span>
+        </div>
+
+        @if (isLoading()) {
+          <p class="muted">Carregando pessoas...</p>
+        } @else if (filteredPeople().length === 0) {
+          <p class="muted">Nenhuma pessoa encontrada para a busca atual.</p>
+        } @else {
+          <div class="people-list">
+            @for (person of filteredPeople(); track person.id) {
+              <button
+                type="button"
+                class="person-row"
+                [class.person-row-active]="selectedPerson()?.id === person.id"
+                (click)="selectPerson(person)"
+              >
+                <strong>{{ getFullName(person) }}</strong>
+                <span>ID {{ person.id }}</span>
+              </button>
+            }
+          </div>
+        }
+      </section>
+    </aside>
+
+    <section class="directory-content">
+      @if (selectedPerson(); as person) {
+        <article class="detail-card">
+          <div class="detail-header">
+            <div>
+              <p class="eyebrow">Pessoa selecionada</p>
+              <h2>{{ getFullName(person) }}</h2>
+              <p>ID {{ person.id }}</p>
+            </div>
+          </div>
+
+          <div class="summary-grid">
+            <div class="summary-item">
+              <span>Nascimento</span>
+              <strong>{{ formatDate(person.data_nascimento) }}</strong>
+            </div>
+            <div class="summary-item">
+              <span>Obito</span>
+              <strong>{{ formatDate(person.data_obito) }}</strong>
+            </div>
+            <div class="summary-item">
+              <span>Sexo</span>
+              <strong>{{ person.sexo || 'Nao informado' }}</strong>
+            </div>
+          </div>
+
+          @if (person.observacoes) {
+            <div class="notes-box">
+              <span>Observacoes</span>
+              <p>{{ person.observacoes }}</p>
+            </div>
+          }
+        </article>
+
+        @if (relationErrorMessage()) {
+          <p class="feedback feedback-error">{{ relationErrorMessage() }}</p>
+        }
+
+        @if (isLoadingRelations()) {
+          <p class="muted relation-loading">Carregando relacoes da pessoa selecionada...</p>
+        } @else {
+          <div class="relation-grid">
+            <section class="relation-card">
+              <h3>Pais</h3>
+              @if (parentRelations().length === 0) {
+                <p class="muted">Nenhum pai ou mae vinculado.</p>
+              } @else {
+                <div class="relation-list">
+                  @for (relation of parentRelations(); track relation.id) {
+                    <article class="relation-item">
+                      <strong>{{ getFullName(relation) }}</strong>
+                      <span>ID {{ relation.relatedPersonId }}</span>
+                      <small>Nascimento: {{ formatDate(relation.data_nascimento) }}</small>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+
+            <section class="relation-card">
+              <h3>Filhos</h3>
+              @if (childRelations().length === 0) {
+                <p class="muted">Nenhum filho vinculado.</p>
+              } @else {
+                <div class="relation-list">
+                  @for (relation of childRelations(); track relation.id) {
+                    <article class="relation-item">
+                      <strong>{{ getFullName(relation) }}</strong>
+                      <span>ID {{ relation.relatedPersonId }}</span>
+                      <small>Nascimento: {{ formatDate(relation.data_nascimento) }}</small>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+
+            <section class="relation-card">
+              <h3>Conjuge</h3>
+              @if (spouseRelations().length === 0) {
+                <p class="muted">Nenhum conjuge vinculado.</p>
+              } @else {
+                <div class="relation-list">
+                  @for (relation of spouseRelations(); track relation.id) {
+                    <article class="relation-item">
+                      <strong>{{ getFullName(relation) }}</strong>
+                      <span>ID {{ relation.relatedPersonId }}</span>
+                      <small>Nascimento: {{ formatDate(relation.data_nascimento) }}</small>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+          </div>
+        }
+      } @else if (!isLoading()) {
+        <p class="muted empty-state">Cadastre ao menos uma pessoa para consultar a arvore familiar.</p>
+      }
+    </section>
+  </section>
+</main>

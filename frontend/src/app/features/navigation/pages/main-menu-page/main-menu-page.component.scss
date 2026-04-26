@@ -1,0 +1,100 @@
+.menu-page {
+  min-height: 100dvh;
+  padding: clamp(1.2rem, 4vw, 3rem);
+  background:
+    radial-gradient(circle at top left, rgb(0 146 70 / 15%), transparent 28%),
+    radial-gradient(circle at bottom right, rgb(206 43 55 / 14%), transparent 30%),
+    linear-gradient(140deg, #f6f1e8 0%, #f0f5ef 50%, #fbf7f0 100%);
+}
+
+.menu-hero {
+  max-width: 1100px;
+  margin: 0 auto 1.2rem;
+  padding: 1.6rem;
+  border-radius: 1.3rem;
+  background: rgb(255 255 255 / 82%);
+  border: 1px solid rgb(17 17 17 / 8%);
+  box-shadow: 0 18px 38px rgb(17 17 17 / 10%);
+
+  h1 {
+    margin: 0.2rem 0 0.45rem;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.2rem, 5vw, 3.6rem);
+    color: #1f1f1f;
+  }
+}
+
+.eyebrow {
+  margin: 0;
+  color: #096938;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.subtitle {
+  max-width: 54ch;
+  margin: 0;
+  color: #454545;
+}
+
+.menu-grid {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.menu-card {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1.3rem;
+  border-radius: 1.1rem;
+  background: rgb(255 255 255 / 88%);
+  border: 1px solid rgb(17 17 17 / 8%);
+  box-shadow: 0 16px 30px rgb(17 17 17 / 9%);
+  text-decoration: none;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+
+  h2 {
+    margin: 0;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem;
+    color: #1f1f1f;
+  }
+
+  p {
+    margin: 0;
+    color: #4a4a4a;
+    line-height: 1.45;
+  }
+}
+
+.menu-card:hover {
+  transform: translateY(-3px);
+  border-color: rgb(0 146 70 / 24%);
+  box-shadow: 0 22px 38px rgb(0 146 70 / 12%);
+}
+
+.menu-tag {
+  width: fit-content;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: rgb(0 146 70 / 8%);
+  color: #096938;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 920px) {
+  .menu-grid {
+    grid-template-columns: 1fr;
+  }
+}
