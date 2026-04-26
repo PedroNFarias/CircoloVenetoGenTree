@@ -54,7 +54,7 @@ export class LoginPageComponent {
         next: (usuario) => {
           const storage = payload.lembrarAcesso ? localStorage : sessionStorage;
           storage.setItem('usuarioLogado', JSON.stringify(usuario));
-          void this.router.navigateByUrl('/cadastro-pessoas');
+          void this.router.navigateByUrl('/menu');
         },
         error: (error: unknown) => {
           const message =

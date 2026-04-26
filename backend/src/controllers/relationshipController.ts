@@ -5,8 +5,8 @@ import { pool } from "../config/database";
 import { RelationType } from "../types/models";
 
 const relationSchema = z.object({
-  personId: z.string().uuid(),
-  relatedPersonId: z.string().uuid(),
+  personId: z.coerce.number().int().positive(),
+  relatedPersonId: z.coerce.number().int().positive(),
   relationType: z.enum(["SPOUSE", "PARENT", "CHILD", "SIBLING"])
 });
 
@@ -16,8 +16,17 @@ function getInverseRelationType(relationType: RelationType): RelationType {
   return relationType;
 }
 
+function parseRelationshipId(idParam: string | string[] | undefined): string | null {
+  if (!idParam) {
+    return null;
+  }
+
+  const rawId = Array.isArray(idParam) ? idParam[0] : idParam;
+  return rawId?.trim() ? rawId : null;
+}
+
 export async function createRelationship(req: Request, res: Response): Promise<void> {
-  const parseResult = relationSchema.safeParse(req.body); 
+  const parseResult = relationSchema.safeParse(req.body);
 
   if (!parseResult.success) {
     res.status(400).json({ errors: parseResult.error.flatten() });
@@ -27,7 +36,7 @@ export async function createRelationship(req: Request, res: Response): Promise<v
   const { personId, relatedPersonId, relationType } = parseResult.data;
 
   if (personId === relatedPersonId) {
-    res.status(400).json({ message: "Não é permitido relacionar uma pessoa com ela mesma." });
+    res.status(400).json({ message: "Nao e permitido relacionar uma pessoa com ela mesma." });
     return;
   }
 
@@ -37,13 +46,13 @@ export async function createRelationship(req: Request, res: Response): Promise<v
     await client.query("BEGIN");
 
     const personCheck = await client.query(
-      `SELECT "id" FROM "People" WHERE "id" = ANY($1::uuid[])`,
+      `SELECT "id" FROM "pessoas" WHERE "id" = ANY($1::int[])`,
       [[personId, relatedPersonId]]
     );
 
     if (personCheck.rowCount !== 2) {
       await client.query("ROLLBACK");
-      res.status(404).json({ message: "Uma ou mais pessoas não foram encontradas." });
+      res.status(404).json({ message: "Uma ou mais pessoas nao foram encontradas." });
       return;
     }
 
@@ -73,7 +82,7 @@ export async function createRelationship(req: Request, res: Response): Promise<v
     await client.query("COMMIT");
 
     if (!direct.rowCount) {
-      res.status(200).json({ message: "Relação já existia e foi mantida." });
+      res.status(200).json({ message: "Relacao ja existia e foi mantida." });
       return;
     }
 
@@ -87,7 +96,12 @@ export async function createRelationship(req: Request, res: Response): Promise<v
 }
 
 export async function deleteRelationship(req: Request, res: Response): Promise<void> {
-  const { id } = req.params;
+  const id = parseRelationshipId(req.params.id);
+
+  if (!id) {
+    res.status(400).json({ message: "ID da relacao invalido." });
+    return;
+  }
 
   const client = await pool.connect();
 
@@ -105,13 +119,13 @@ export async function deleteRelationship(req: Request, res: Response): Promise<v
 
     if (!existing.rowCount) {
       await client.query("ROLLBACK");
-      res.status(404).json({ message: "Relação não encontrada." });
+      res.status(404).json({ message: "Relacao nao encontrada." });
       return;
     }
 
     const relation = existing.rows[0] as {
-      personId: string;
-      relatedPersonId: string;
+      personId: number;
+      relatedPersonId: number;
       relationType: RelationType;
     };
 
