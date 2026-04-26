@@ -1,6 +1,28 @@
-import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { API_BASE_URL } from '../constants/api';
 
 @Injectable({
-  providedIn: 'root',
+  providedIn: 'root'
 })
-export class Relationship {}
+export class RelationshipService {
+  private readonly http = inject(HttpClient);
+
+  createRelationship(payload: CreateRelationshipPayload): Observable<RelationshipRecord> {
+    return this.http.post<RelationshipRecord>(`${API_BASE_URL}/relationships/createRelationship`, payload);
+  }
+}
+
+export interface CreateRelationshipPayload {
+  personId: number;
+  relatedPersonId: number;
+  relationType: 'SPOUSE' | 'PARENT' | 'CHILD' | 'SIBLING';
+}
+
+export interface RelationshipRecord {
+  id: string;
+  personId: number;
+  relatedPersonId: number;
+  relationType: 'SPOUSE' | 'PARENT' | 'CHILD' | 'SIBLING';
+}

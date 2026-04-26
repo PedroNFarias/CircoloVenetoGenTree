@@ -2,6 +2,7 @@ import express, { NextFunction, Request, Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { env } from "./config/env";
+import { initializeDatabase } from "./config/database";
 import { personRoutes } from "./routes/pessoasRoutes";
 import { relationshipRoutes } from "./routes/relationshipRoutes";
 import { livrosRoutes } from "./routes/livrosRoutes";
@@ -31,6 +32,13 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ message: "Erro interno no servidor. Error: " + (error instanceof Error ? error.message : String(error)) + "Stack Trace: " + (error instanceof Error ? error.stack : "No stack trace available") });
 });
 
-app.listen(env.port, () => {
-  console.log(`API rodando em http://localhost:${env.port}`);
-});
+void initializeDatabase()
+  .then(() => {
+    app.listen(env.port, () => {
+      console.log(`API rodando em http://localhost:${env.port}`);
+    });
+  })
+  .catch((error) => {
+    console.error("Falha ao inicializar o banco de dados:", error);
+    process.exit(1);
+  });

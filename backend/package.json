@@ -10,7 +10,9 @@
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "db:apply": "node scripts/apply-schema.js",
+    "db:migrate:codigo-to-id": "node scripts/rename-codigo-to-id.js"
   },
   "dependencies": {
     "cors": "^2.8.6",

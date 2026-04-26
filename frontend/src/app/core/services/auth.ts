@@ -20,7 +20,7 @@ export interface LoginPayload {
 }
 
 export interface UsuarioLogado {
-  id: string;
+  id: number;
   nome: string;
   email: string;
   cargo: string;

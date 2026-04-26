@@ -78,6 +78,31 @@ Execute este script SQL no banco `ArvoreGenealogica`:
 ```sql
 ```
 
+Ou, se preferir usar a estrutura versionada do projeto, aplique o schema oficial que fica em `backend/sql/schema.sql`.
+
+Passos:
+
+```bash
+cd backend
+npm install
+npm run db:apply
+```
+
+Esse comando usa o script `backend/scripts/apply-schema.js` e recria automaticamente:
+
+- `usuarios`
+- `cidades`
+- `livros`
+- `pessoas`
+- `Relationships`
+
+Incluindo:
+
+- chaves primarias
+- chaves estrangeiras
+- restricoes `UNIQUE`
+- restricao de tipos de relacao em `Relationships`
+
 ## 4) Criando o Backend (Express + TypeScript)
 
 Na raiz do projeto:
@@ -151,7 +176,8 @@ No `package.json` do backend, ajuste os scripts para:
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "db:apply": "node scripts/apply-schema.js"
   }
 }
 ```
@@ -274,6 +300,7 @@ No backend, prefira versionar rotas assim:
 ```bash
 cd backend
 npm install
+npm run db:apply
 npm run dev
 ```
 
@@ -289,8 +316,35 @@ ng serve -o
 
 ```sql
 \c "ArvoreGenealogica";
-SELECT * FROM "People";
+SELECT * FROM pessoas;
 SELECT * FROM "Relationships";
 ```
+
+## 10) Replicar estrutura do banco em outro ambiente
+
+Se alguem precisar recriar a estrutura do banco do projeto em outra maquina ou outro PostgreSQL, use os arquivos abaixo:
+
+- `backend/sql/schema.sql`
+- `backend/scripts/apply-schema.js`
+
+Fluxo recomendado:
+
+```bash
+cd backend
+npm install
+npm run db:apply
+```
+
+Esse processo depende das variaveis do arquivo `.env` do backend:
+
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=ArvoreGenealogica
+DB_USER=ArvoreUser
+DB_PASSWORD=arvoreSenhaForte
+```
+
+Se quiser somente consultar ou aplicar manualmente, tambem pode abrir o arquivo `backend/sql/schema.sql` e executar o conteudo no PostgreSQL de destino.
 
 ---

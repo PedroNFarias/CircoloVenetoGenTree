@@ -8,3 +8,15 @@ export const pool = new Pool({
   user: env.dbUser,
   password: env.dbPassword
 });
+
+export async function initializeDatabase(): Promise<void> {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS "Relationships" (
+      "id" uuid PRIMARY KEY,
+      "personId" integer NOT NULL REFERENCES "pessoas"("id") ON DELETE CASCADE,
+      "relatedPersonId" integer NOT NULL REFERENCES "pessoas"("id") ON DELETE CASCADE,
+      "relationType" text NOT NULL CHECK ("relationType" IN ('SPOUSE', 'PARENT', 'CHILD', 'SIBLING')),
+      CONSTRAINT "relationships_unique_relation" UNIQUE ("personId", "relatedPersonId", "relationType")
+    )
+  `);
+}
