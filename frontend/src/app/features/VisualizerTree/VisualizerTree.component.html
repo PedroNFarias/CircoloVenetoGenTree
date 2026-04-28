@@ -1,0 +1,11 @@
+<div class="tree-wrapper">
+  <div class="search-bar">
+    <input
+      [(ngModel)]="searchName"
+      placeholder="Digite o nome da pessoa..."
+      (keyup.enter)="search()"
+    />
+    <button (click)="search()">Buscar</button>
+  </div>
+  <div #chartContainer class="chart-container"></div>
+</div>

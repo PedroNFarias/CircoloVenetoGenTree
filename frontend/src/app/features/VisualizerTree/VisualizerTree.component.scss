@@ -1,0 +1,42 @@
+.tree-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #f0f2f5;
+}
+
+.search-bar {
+  display: flex;
+  gap: 8px;
+  padding: 16px;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+
+  input {
+    flex: 1;
+    padding: 10px 16px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+
+    &:focus { border-color: #6366f1; }
+  }
+
+  button {
+    padding: 10px 24px;
+    background: #6366f1;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+
+    &:hover { background: #4f46e5; }
+  }
+}
+
+.chart-container {
+  flex: 1;
+  overflow: hidden;
+}

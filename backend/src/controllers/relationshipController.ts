@@ -95,6 +95,11 @@ export async function createRelationship(req: Request, res: Response): Promise<v
   }
 }
 
+export async function getAllRelationships(_req: Request, res: Response): Promise<void> {
+  const result = await pool.query(`SELECT * FROM "Relationships"`);
+  res.status(200).json(result.rows);
+}
+
 export async function deleteRelationship(req: Request, res: Response): Promise<void> {
   const id = parseRelationshipId(req.params.id);
 
