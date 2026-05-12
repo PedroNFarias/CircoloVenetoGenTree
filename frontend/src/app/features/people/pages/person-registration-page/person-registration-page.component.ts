@@ -1,9 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { finalize, forkJoin, map, of, switchMap } from 'rxjs';
+import { finalize, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { CreatePersonPayload, PersonRecord, PersonService } from '../../../../core/services/person';
 import { RelationshipService } from '../../../../core/services/relationship';
 
@@ -14,17 +14,19 @@ import { RelationshipService } from '../../../../core/services/relationship';
   templateUrl: './person-registration-page.component.html',
   styleUrl: './person-registration-page.component.scss'
 })
-export class PersonRegistrationPageComponent {
+export class PersonRegistrationPageComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly personService = inject(PersonService);
   private readonly relationshipService = inject(RelationshipService);
 
   protected readonly isSubmitting = signal(false);
   protected readonly isSubmittingChild = signal(false);
+  protected readonly isLoadingPeople = signal(false);
   protected readonly submitError = signal('');
   protected readonly submitSuccess = signal('');
   protected readonly childSubmitError = signal('');
   protected readonly childSubmitSuccess = signal('');
+  protected readonly peopleLookupError = signal('');
   protected readonly childRegistrationOpen = signal(false);
   protected readonly parentRegistrationLocked = signal(false);
   protected readonly currentChildNumber = signal(1);
@@ -34,6 +36,15 @@ export class PersonRegistrationPageComponent {
   protected readonly titularNomeCompleto = signal('');
   protected readonly conjugeNomeCompleto = signal('');
   protected readonly childrenRegistered = signal<PersonRecord[]>([]);
+  protected readonly selectedExistingTitular = signal<PersonRecord | null>(null);
+  protected readonly selectedExistingConjuge = signal<PersonRecord | null>(null);
+  protected readonly searchMode = signal<'register' | 'search'>('register');
+  protected readonly searchQuery = signal('');
+  protected readonly titularNomeBusca = signal('');
+  protected readonly titularSobrenomeBusca = signal('');
+  protected readonly conjugeNomeBusca = signal('');
+  protected readonly conjugeSobrenomeBusca = signal('');
+  protected readonly registeredPeople = signal<PersonRecord[]>([]);
 
   protected readonly cadastroForm = this.formBuilder.nonNullable.group({
     nome: ['', Validators.required],
@@ -70,6 +81,22 @@ export class PersonRegistrationPageComponent {
     observacoes: ['']
   });
 
+  protected readonly searchResults = computed(() =>
+    this.buildFuzzyMatches(this.searchQuery())
+  );
+
+  protected readonly titularSuggestions = computed(() =>
+    this.buildFuzzyMatches(this.joinNameParts(this.titularNomeBusca(), this.titularSobrenomeBusca()))
+  );
+
+  protected readonly conjugeSuggestions = computed(() =>
+    this.buildFuzzyMatches(this.joinNameParts(this.conjugeNomeBusca(), this.conjugeSobrenomeBusca()))
+  );
+
+  ngOnInit(): void {
+    this.loadRegisteredPeople();
+  }
+
   protected hasError(controlName: keyof typeof this.cadastroForm.controls, errorCode: string): boolean {
     const control = this.cadastroForm.controls[controlName];
     return control.touched && control.hasError(errorCode);
@@ -78,6 +105,72 @@ export class PersonRegistrationPageComponent {
   protected hasChildError(controlName: keyof typeof this.filhoForm.controls, errorCode: string): boolean {
     const control = this.filhoForm.controls[controlName];
     return control.touched && control.hasError(errorCode);
+  }
+
+  protected setSearchMode(mode: 'register' | 'search'): void {
+    this.searchMode.set(mode);
+  }
+
+  protected updateSearchQuery(value: string): void {
+    this.searchQuery.set(value);
+  }
+
+  protected updateTitularLookup(clearSelection = true): void {
+    this.titularNomeBusca.set(this.cadastroForm.controls.nome.value.trim());
+    this.titularSobrenomeBusca.set(this.cadastroForm.controls.sobrenome.value.trim());
+    if (clearSelection) {
+      this.clearSelectedExistingPerson('titular');
+    }
+  }
+
+  protected updateConjugeLookup(clearSelection = true): void {
+    this.conjugeNomeBusca.set(this.cadastroForm.controls.conjugeNome.value.trim());
+    this.conjugeSobrenomeBusca.set(this.cadastroForm.controls.conjugeSobrenome.value.trim());
+    if (clearSelection) {
+      this.clearSelectedExistingPerson('conjuge');
+    }
+  }
+
+  protected useFoundPerson(person: PersonRecord, target: 'titular' | 'conjuge'): void {
+    this.searchMode.set('register');
+
+    if (target === 'titular') {
+      this.selectedExistingTitular.set(person);
+      this.cadastroForm.patchValue({
+        nome: person.nome,
+        sobrenome: person.sobrenome ?? '',
+        dataNascimento: this.toDateInputValue(person.data_nascimento),
+        dataObito: this.toDateInputValue(person.data_obito),
+        sexo: person.sexo ?? '',
+        observacoes: person.observacoes ?? ''
+      });
+      this.updateTitularLookup(false);
+      this.disableTitularFields();
+      return;
+    }
+
+    this.selectedExistingConjuge.set(person);
+    this.cadastroForm.patchValue({
+      conjugeNome: person.nome,
+      conjugeSobrenome: person.sobrenome ?? '',
+      conjugeDataNascimento: this.toDateInputValue(person.data_nascimento),
+      conjugeDataObito: this.toDateInputValue(person.data_obito),
+      conjugeSexo: person.sexo ?? '',
+      conjugeObservacoes: person.observacoes ?? ''
+    });
+    this.updateConjugeLookup(false);
+    this.disableConjugeFields();
+  }
+
+  protected clearSelectedExistingPerson(target: 'titular' | 'conjuge'): void {
+    if (target === 'titular') {
+      this.selectedExistingTitular.set(null);
+      this.enableTitularFields();
+      return;
+    }
+
+    this.selectedExistingConjuge.set(null);
+    this.enableConjugeFields();
   }
 
   protected preencherDadosTeste(): void {
@@ -109,6 +202,8 @@ export class PersonRegistrationPageComponent {
       conjugeSexo: 'F',
       conjugeObservacoes: 'Conjuge preenchido automaticamente para teste.'
     });
+    this.updateTitularLookup(false);
+    this.updateConjugeLookup(false);
   }
 
   protected preencherDadosTesteFilho(): void {
@@ -135,40 +230,56 @@ export class PersonRegistrationPageComponent {
       return;
     }
 
-    let titularPayload: CreatePersonPayload;
+    let titularPayload: CreatePersonPayload | null;
     let conjugePayload: CreatePersonPayload | null;
 
     try {
-      titularPayload = this.buildPersonPayload(false);
-      conjugePayload = this.buildPersonPayload(true);
+      titularPayload = this.selectedExistingTitular() ? null : this.buildPersonPayload(false);
+      conjugePayload = this.selectedExistingConjuge() ? null : this.buildPersonPayload(true);
     } catch (error) {
       this.submitError.set(error instanceof Error ? error.message : 'Dados invalidos no formulario.');
       return;
     }
 
+    const titularExistente = this.selectedExistingTitular();
+    const conjugeExistente = this.selectedExistingConjuge();
+    const temConjugeNoFormulario =
+      conjugeExistente !== null ||
+      this.cadastroForm.controls.conjugeNome.value.trim().length > 0 ||
+      this.cadastroForm.controls.conjugeSobrenome.value.trim().length > 0;
+
+    if (titularExistente && conjugeExistente && titularExistente.id === conjugeExistente.id) {
+      this.submitError.set('Titular e conjuge nao podem ser a mesma pessoa cadastrada.');
+      return;
+    }
+
     this.isSubmitting.set(true);
 
-    this.personService
-      .createPerson(titularPayload)
+    const titularRequest = titularExistente ? of(titularExistente) : this.personService.createPerson(titularPayload as CreatePersonPayload);
+    const conjugeRequest = !temConjugeNoFormulario
+      ? of(null)
+      : conjugeExistente
+        ? of(conjugeExistente)
+        : this.personService.createPerson(conjugePayload as CreatePersonPayload);
+
+    forkJoin({ titular: titularRequest, conjuge: conjugeRequest })
       .pipe(
-        switchMap((titular) => {
-          if (!conjugePayload) {
-            return of({ titular, conjuge: null as string | null });
+        switchMap(({ titular, conjuge }) => {
+          if (!conjuge) {
+            return of({ titular, conjuge: null as number | string | null });
           }
 
-          return this.personService
-            .createPerson(conjugePayload)
-            .pipe(
-              switchMap((conjuge) =>
-                this.relationshipService
-                  .createRelationship({
-                    personId: Number(titular.id),
-                    relatedPersonId: Number(conjuge.id),
-                    relationType: 'SPOUSE'
-                  })
-                  .pipe(map(() => ({ titular, conjuge: conjuge.id })))
-              )
-            );
+          if (titular.id === conjuge.id) {
+            return throwError(() => new Error('Titular e conjuge nao podem ser a mesma pessoa cadastrada.'));
+          }
+
+          return this.relationshipService
+            .createRelationship({
+              personId: Number(titular.id),
+              relatedPersonId: Number(conjuge.id),
+              relationType: 'SPOUSE'
+            })
+            .pipe(map(() => ({ titular, conjuge: conjuge.id })));
         }),
         finalize(() => this.isSubmitting.set(false))
       )
@@ -225,9 +336,17 @@ export class PersonRegistrationPageComponent {
     this.titularNomeCompleto.set('');
     this.conjugeNomeCompleto.set('');
     this.childrenRegistered.set([]);
-    this.cadastroForm.enable();
-    this.cadastroForm.reset();
-    this.filhoForm.reset();
+          this.cadastroForm.enable();
+          this.cadastroForm.reset();
+          this.filhoForm.reset();
+          this.selectedExistingTitular.set(null);
+          this.selectedExistingConjuge.set(null);
+          this.titularNomeBusca.set('');
+          this.titularSobrenomeBusca.set('');
+          this.conjugeNomeBusca.set('');
+    this.conjugeSobrenomeBusca.set('');
+    this.enableTitularFields();
+    this.enableConjugeFields();
   }
 
   protected salvarFilho(): void {
@@ -434,5 +553,204 @@ export class PersonRegistrationPageComponent {
 
   private currentChildNumberLabel(): string {
     return `Filho ${this.currentChildNumber()}`;
+  }
+
+  protected getPersonDisplayName(person: Pick<PersonRecord, 'nome' | 'sobrenome'>): string {
+    return [person.nome, person.sobrenome ?? ''].filter((item) => item.trim().length > 0).join(' ');
+  }
+
+  protected formatLookupDate(date: string | null): string {
+    if (!date) {
+      return 'Nao informado';
+    }
+
+    const match = date.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!match) {
+      return date;
+    }
+
+    const [, year, month, day] = match;
+    return `${day}/${month}/${year}`;
+  }
+
+  private toDateInputValue(date: string | null): string {
+    if (!date) {
+      return '';
+    }
+
+    const match = date.match(/^(\d{4}-\d{2}-\d{2})/);
+    return match ? match[1] : '';
+  }
+
+  private disableTitularFields(): void {
+    this.cadastroForm.controls.nome.disable();
+    this.cadastroForm.controls.sobrenome.disable();
+    this.cadastroForm.controls.dataNascimento.disable();
+    this.cadastroForm.controls.cidadeNascimento.disable();
+    this.cadastroForm.controls.dataObito.disable();
+    this.cadastroForm.controls.livroFonte.disable();
+    this.cadastroForm.controls.dataCasamento.disable();
+    this.cadastroForm.controls.cidadeCasamento.disable();
+    this.cadastroForm.controls.dataImigracao.disable();
+    this.cadastroForm.controls.sexo.disable();
+    this.cadastroForm.controls.observacoes.disable();
+  }
+
+  private enableTitularFields(): void {
+    if (this.parentRegistrationLocked()) {
+      return;
+    }
+
+    this.cadastroForm.controls.nome.enable();
+    this.cadastroForm.controls.sobrenome.enable();
+    this.cadastroForm.controls.dataNascimento.enable();
+    this.cadastroForm.controls.cidadeNascimento.enable();
+    this.cadastroForm.controls.dataObito.enable();
+    this.cadastroForm.controls.livroFonte.enable();
+    this.cadastroForm.controls.dataCasamento.enable();
+    this.cadastroForm.controls.cidadeCasamento.enable();
+    this.cadastroForm.controls.dataImigracao.enable();
+    this.cadastroForm.controls.sexo.enable();
+    this.cadastroForm.controls.observacoes.enable();
+  }
+
+  private disableConjugeFields(): void {
+    this.cadastroForm.controls.conjugeNome.disable();
+    this.cadastroForm.controls.conjugeSobrenome.disable();
+    this.cadastroForm.controls.conjugeDataNascimento.disable();
+    this.cadastroForm.controls.conjugeCidadeNascimento.disable();
+    this.cadastroForm.controls.conjugeDataObito.disable();
+    this.cadastroForm.controls.conjugeDataImigracao.disable();
+    this.cadastroForm.controls.conjugeDataCasamento.disable();
+    this.cadastroForm.controls.conjugeCidadeCasamento.disable();
+    this.cadastroForm.controls.conjugeLivroFonte.disable();
+    this.cadastroForm.controls.conjugeSexo.disable();
+    this.cadastroForm.controls.conjugeObservacoes.disable();
+  }
+
+  private enableConjugeFields(): void {
+    if (this.parentRegistrationLocked()) {
+      return;
+    }
+
+    this.cadastroForm.controls.conjugeNome.enable();
+    this.cadastroForm.controls.conjugeSobrenome.enable();
+    this.cadastroForm.controls.conjugeDataNascimento.enable();
+    this.cadastroForm.controls.conjugeCidadeNascimento.enable();
+    this.cadastroForm.controls.conjugeDataObito.enable();
+    this.cadastroForm.controls.conjugeDataImigracao.enable();
+    this.cadastroForm.controls.conjugeDataCasamento.enable();
+    this.cadastroForm.controls.conjugeCidadeCasamento.enable();
+    this.cadastroForm.controls.conjugeLivroFonte.enable();
+    this.cadastroForm.controls.conjugeSexo.enable();
+    this.cadastroForm.controls.conjugeObservacoes.enable();
+  }
+
+  private loadRegisteredPeople(): void {
+    this.isLoadingPeople.set(true);
+    this.peopleLookupError.set('');
+
+    this.personService
+      .getAllPeople()
+      .pipe(finalize(() => this.isLoadingPeople.set(false)))
+      .subscribe({
+        next: (people) => this.registeredPeople.set(people),
+        error: () => this.peopleLookupError.set('Nao foi possivel carregar a lista de pessoas ja cadastradas.')
+      });
+  }
+
+  private buildFuzzyMatches(query: string): Array<PersonRecord & { score: number }> {
+    const trimmedQuery = query.trim();
+    if (trimmedQuery.length < 2) {
+      return [];
+    }
+
+    const normalizedQuery = this.normalizeForLookup(trimmedQuery);
+
+    return this.registeredPeople()
+      .map((person) => {
+        const fullName = this.getPersonDisplayName(person);
+        const normalizedName = this.normalizeForLookup(fullName);
+        const score = this.calculateMatchScore(normalizedQuery, normalizedName);
+        return { ...person, score };
+      })
+      .filter((person) => person.score <= 4)
+      .sort((a, b) => a.score - b.score || a.nome.localeCompare(b.nome))
+      .slice(0, 6);
+  }
+
+  private joinNameParts(nome: string, sobrenome: string): string {
+    return [nome.trim(), sobrenome.trim()].filter((item) => item.length > 0).join(' ');
+  }
+
+  private normalizeForLookup(value: string): string {
+    return value
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/ph/g, 'f')
+      .replace(/y/g, 'i')
+      .replace(/z/g, 's')
+      .replace(/([bcdfghjklmnpqrstvwxy])\1+/g, '$1')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  private calculateMatchScore(query: string, candidate: string): number {
+    if (candidate === query) {
+      return 0;
+    }
+
+    if (candidate.startsWith(query)) {
+      return 1;
+    }
+
+    if (candidate.includes(query)) {
+      return 2;
+    }
+
+    const candidateTokens = candidate.split(' ');
+    const queryTokens = query.split(' ');
+
+    const tokenScore = queryTokens.reduce((score, token) => {
+      const bestTokenDistance = candidateTokens.reduce((bestDistance, candidateToken) => {
+        if (candidateToken.startsWith(token) || token.startsWith(candidateToken)) {
+          return Math.min(bestDistance, 1);
+        }
+
+        return Math.min(bestDistance, this.getLevenshteinDistance(token, candidateToken));
+      }, Number.POSITIVE_INFINITY);
+
+      return score + bestTokenDistance;
+    }, 0);
+
+    const fullScore = this.getLevenshteinDistance(query, candidate);
+    return Math.min(fullScore, tokenScore);
+  }
+
+  private getLevenshteinDistance(left: string, right: string): number {
+    const matrix = Array.from({ length: left.length + 1 }, () => new Array<number>(right.length + 1).fill(0));
+
+    for (let i = 0; i <= left.length; i += 1) {
+      matrix[i][0] = i;
+    }
+
+    for (let j = 0; j <= right.length; j += 1) {
+      matrix[0][j] = j;
+    }
+
+    for (let i = 1; i <= left.length; i += 1) {
+      for (let j = 1; j <= right.length; j += 1) {
+        const cost = left[i - 1] === right[j - 1] ? 0 : 1;
+        matrix[i][j] = Math.min(
+          matrix[i - 1][j] + 1,
+          matrix[i][j - 1] + 1,
+          matrix[i - 1][j - 1] + cost
+        );
+      }
+    }
+
+    return matrix[left.length][right.length];
   }
 }
