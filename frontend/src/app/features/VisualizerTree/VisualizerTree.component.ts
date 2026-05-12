@@ -31,7 +31,10 @@ interface ChartNode {
   spouseGender?: string | null;
   spouseBirth?: string | null;
   spouseDeath?: string | null;
+  isPhantom?: boolean;
 }
+
+const PHANTOM_ID = '__phantom_root__';
 
 @Component({
   selector: 'app-visualizer-tree',
@@ -67,15 +70,42 @@ export class VisualizerTreeComponent implements OnInit {
       });
   }
 
+  private formatYear(date: string | null): string | null {
+    return date ? date.substring(0, 4) : null;
+  }
+
+  private getPersonLabel(person: Person): string {
+    return `${person.nome}${person.sobrenome ? ' ' + person.sobrenome : ''}`;
+  }
+
+  private findRoots(personId: number, visited: Set<number> = new Set()): number[] {
+    if (visited.has(personId)) {
+      return [];
+    }
+    visited.add(personId);
+
+    const parentRels = this.relationships.filter(
+      r => r.personId === personId && r.relationType === 'CHILD'
+    );
+
+    if (parentRels.length === 0) {
+      return [personId];
+    }
+
+    const roots: number[] = [];
+    for (const rel of parentRels) {
+      const branchRoots = this.findRoots(rel.relatedPersonId, visited);
+      roots.push(...branchRoots);
+    }
+    return [...new Set(roots)];
+  }
+
   buildTree(rootId: number): ChartNode[] {
     const nodes: ChartNode[] = [];
     const visited = new Set<number>();
     const personMap = new Map(this.people.map(p => [p.id, p]));
 
-    const formatYear = (date: string | null) =>
-      date ? date.substring(0, 4) : null;
-
-    const traverse = (personId: number, parentId: string | null) => {
+    const traverse = (personId: number, parentNodeId: string | null) => {
       if (visited.has(personId)) return;
       visited.add(personId);
 
@@ -88,10 +118,7 @@ export class VisualizerTreeComponent implements OnInit {
           r.relationType === 'SPOUSE' &&
           !visited.has(r.relatedPersonId)
       );
-
-      const spouse = spouseRel
-        ? personMap.get(spouseRel.relatedPersonId)
-        : null;
+      const spouse = spouseRel ? personMap.get(spouseRel.relatedPersonId) : null;
 
       const nodeId = spouse
         ? `couple-${Math.min(personId, spouseRel!.relatedPersonId)}-${Math.max(personId, spouseRel!.relatedPersonId)}`
@@ -103,35 +130,26 @@ export class VisualizerTreeComponent implements OnInit {
 
       nodes.push({
         id: nodeId,
-        parentId,
-        name:
-          person.nome +
-          (person.sobrenome ? ' ' + person.sobrenome : ''),
+        parentId: parentNodeId,
+        name: this.getPersonLabel(person),
         gender: person.sexo,
-        birth: formatYear(person.data_nascimento),
-        death: formatYear(person.data_obito),
-        spouseName: spouse
-          ? `${spouse.nome} ${spouse.sobrenome ?? ''}`.trim()
-          : null,
+        birth: this.formatYear(person.data_nascimento),
+        death: this.formatYear(person.data_obito),
+        spouseName: spouse ? this.getPersonLabel(spouse) : null,
         spouseGender: spouse?.sexo ?? null,
-        spouseBirth: spouse
-          ? formatYear(spouse.data_nascimento)
-          : null,
-        spouseDeath: spouse
-          ? formatYear(spouse.data_obito)
-          : null
+        spouseBirth: spouse ? this.formatYear(spouse.data_nascimento) : null,
+        spouseDeath: spouse ? this.formatYear(spouse.data_obito) : null,
+        isPhantom: false,
       });
 
-      const childIds = new Set<number>();
       const parentIds = spouse && spouseRel
         ? [personId, spouseRel.relatedPersonId]
         : [personId];
 
+      const childIds = new Set<number>();
       for (const pid of parentIds) {
         this.relationships
-          .filter(
-            r => r.personId === pid && r.relationType === 'PARENT'
-          )
+          .filter(r => r.personId === pid && r.relationType === 'PARENT')
           .forEach(r => childIds.add(r.relatedPersonId));
       }
 
@@ -140,7 +158,39 @@ export class VisualizerTreeComponent implements OnInit {
       }
     };
 
-    traverse(rootId, null);
+    const primaryRoots = this.findRoots(rootId);
+
+    nodes.push({
+      id: PHANTOM_ID,
+      parentId: null,
+      name: '',
+      gender: null,
+      birth: null,
+      death: null,
+      isPhantom: true,
+    });
+
+    for (const root of primaryRoots) {
+      traverse(root, PHANTOM_ID);
+    }
+
+    const topNodes = nodes.filter(n => n.parentId === PHANTOM_ID && !n.isPhantom);
+    for (const topNode of topNodes) {
+      const match = topNode.id.match(/^couple-(\d+)-(\d+)$/);
+      const personIds: number[] = match
+        ? [Number(match[1]), Number(match[2])]
+        : [Number(topNode.id)];
+
+      for (const pid of personIds) {
+        const spouseRoots = this.findRoots(pid);
+        for (const sr of spouseRoots) {
+          if (!visited.has(sr)) {
+            traverse(sr, PHANTOM_ID);
+          }
+        }
+      }
+    }
+
     return nodes;
   }
 
@@ -149,9 +199,7 @@ export class VisualizerTreeComponent implements OnInit {
     if (!name) return;
 
     const found = this.people.find(p =>
-      `${p.nome} ${p.sobrenome ?? ''}`
-        .toLowerCase()
-        .includes(name)
+      this.getPersonLabel(p).toLowerCase().includes(name)
     );
 
     if (!found) {
@@ -164,15 +212,25 @@ export class VisualizerTreeComponent implements OnInit {
   }
 
   renderChart(nodes: ChartNode[]): void {
+    const isPhantom = (d: any) => d.data.id === PHANTOM_ID;
+
     new OrgChart()
       .container(this.chartContainer.nativeElement)
       .data(nodes)
-      .nodeWidth((d: any) =>
-        d.data.spouseName ? 340 : 180
-      )
-      .nodeHeight(() => 110)
+
+      .nodeWidth((d: any) => {
+        if (isPhantom(d)) return 1;
+        return d.data.spouseName ? 340 : 180;
+      })
+      .nodeHeight((d: any) => {
+        if (isPhantom(d)) return 1;
+        return 110;
+      })
+
       .nodeContent((d: any) => {
-        const n = d.data as any;
+        if (isPhantom(d)) return '';
+
+        const n = d.data as ChartNode;
 
         const card = (
           name: string,
@@ -181,37 +239,58 @@ export class VisualizerTreeComponent implements OnInit {
           death: string | null
         ) => {
           const color =
-            gender === 'M'
-              ? '#4f9cf9'
-              : gender === 'F'
-              ? '#f97eb4'
-              : '#aaa';
+            gender === 'M' ? '#4f9cf9'
+            : gender === 'F' ? '#f97eb4'
+            : '#aaa';
 
-          const years = birth || death
-            ? `<p style="margin:2px 0;font-size:11px;color:#888">${birth ?? '?'} – ${death ?? ''}</p>`
-            : '';
+          const initials = name
+            .split(' ')
+            .slice(0, 2)
+            .map(w => w[0])
+            .join('');
+
+          const years =
+            birth || death
+              ? `<p style="margin:2px 0;font-size:11px;color:#888;">${birth ?? '?'} – ${death ?? ''}</p>`
+              : '';
 
           return `
             <div style="flex:1;padding:10px;text-align:center;border:2px solid ${color};border-radius:10px;background:#fff;">
-              <div style="width:36px;height:36px;border-radius:50%;background:${color};margin:0 auto 6px;display:flex;align-items:center;justify-content:center;color:white;font-weight:bold;font-size:15px;">
-                ${name[0]}
+              <div style="
+                width:36px;height:36px;border-radius:50%;background:${color};
+                margin:0 auto 6px;display:flex;align-items:center;
+                justify-content:center;color:#fff;font-weight:bold;font-size:14px;">
+                ${initials}
               </div>
-              <p style="margin:0;font-weight:bold;font-size:13px;">${name}</p>
+              <p style="margin:0;font-weight:bold;font-size:13px;line-height:1.2;">${name}</p>
               ${years}
-            </div>
-          `;
+            </div>`;
         };
 
-        const content = n.spouseName
-          ? `<div style="display:flex;gap:6px;padding:6px;">
-              ${card(n.name, n.gender, n.birth, n.death)}
-              <div style="display:flex;align-items:center;font-size:18px;color:#aaa;">♥</div>
-              ${card(n.spouseName, n.spouseGender, n.spouseBirth, n.spouseDeath)}
+        const inner = n.spouseName
+          ? `<div style="display:flex;gap:6px;padding:6px;align-items:center;">
+               ${card(n.name, n.gender, n.birth, n.death)}
+               <div style="font-size:18px;color:#aaa;">♥</div>
+               ${card(n.spouseName, n.spouseGender ?? null, n.spouseBirth ?? null, n.spouseDeath ?? null)}
              </div>`
           : `<div style="padding:6px;">${card(n.name, n.gender, n.birth, n.death)}</div>`;
 
-        return `<div style="font-family:sans-serif;box-shadow:0 2px 8px rgba(0,0,0,0.1);border-radius:12px;background:#fff;">${content}</div>`;
+        return `<div style="
+          font-family:sans-serif;
+          box-shadow:0 2px 8px rgba(0,0,0,0.12);
+          border-radius:12px;
+          background:#fff;
+          overflow:hidden;">
+          ${inner}
+        </div>`;
       })
+
+      .linkUpdate(function (this: SVGPathElement, d: any) {
+        const isFromPhantom = d.source?.data?.id === PHANTOM_ID;
+        (this as SVGPathElement).style.stroke = isFromPhantom ? 'transparent' : '#cbd5e1';
+        (this as SVGPathElement).style.strokeWidth = isFromPhantom ? '0' : '2';
+      })
+
       .render();
   }
 }
