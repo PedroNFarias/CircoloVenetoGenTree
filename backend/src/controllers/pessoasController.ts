@@ -11,6 +11,22 @@ const personPayloadSchema = z.object({
   observacoes: z.string().optional().nullable()
 });
 
+const peopleSearchQuerySchema = z.object({
+  q: z.string().trim().min(2),
+  limit: z.coerce.number().int().min(1).max(100).optional()
+});
+
+type PersonSearchRow = {
+  id: number;
+  nome: string;
+  sobrenome: string | null;
+  sexo: string | null;
+  data_nascimento: string | null;
+  data_obito: string | null;
+  observacoes: string | null;
+  trigram_score: number;
+};
+
 function parseRouteId(idParam: string | string[] | undefined): number | null {
   if (!idParam) {
     return null;
@@ -146,6 +162,55 @@ export async function getAllPeople(_req: Request, res: Response): Promise<void> 
   res.status(200).json(result.rows);
 }
 
+export async function searchPeople(req: Request, res: Response): Promise<void> {
+  const parseResult = peopleSearchQuerySchema.safeParse(req.query);
+
+  if (!parseResult.success) {
+    res.status(400).json({ errors: parseResult.error.flatten() });
+    return;
+  }
+
+  const { q, limit = 100 } = parseResult.data;
+  const normalizedQuery = normalizeForLookup(q);
+
+  const result = await pool.query<PersonSearchRow>(
+    `
+      WITH candidates AS (
+        SELECT
+          *,
+          similarity(
+            lower(coalesce("nome", '') || ' ' || coalesce("sobrenome", '')),
+            lower($1)
+          ) AS trigram_score
+        FROM "pessoas"
+        WHERE
+          lower(coalesce("nome", '') || ' ' || coalesce("sobrenome", '')) % lower($1)
+          OR lower(coalesce("nome", '') || ' ' || coalesce("sobrenome", '')) LIKE '%' || lower($1) || '%'
+        ORDER BY trigram_score DESC, "nome" ASC
+        LIMIT 100
+      )
+      SELECT * FROM candidates
+    `,
+    [q]
+  );
+
+  const matches = result.rows
+    .map((person) => {
+      const normalizedName = normalizeForLookup(composeFullName(person.nome, person.sobrenome));
+      const score = calculateMatchScore(normalizedQuery, normalizedName);
+
+      return {
+        ...person,
+        score,
+        trigramScore: Number(person.trigram_score)
+      };
+    })
+    .sort((a, b) => a.score - b.score || b.trigramScore - a.trigramScore || a.nome.localeCompare(b.nome))
+    .slice(0, limit);
+
+  res.status(200).json(matches);
+}
+
 export async function getPersonRelations(req: Request, res: Response): Promise<void> {
   const parsedId = parseRouteId(req.params.id);
 
@@ -191,4 +256,76 @@ export async function getPersonRelations(req: Request, res: Response): Promise<v
 
     throw error;
   }
+}
+
+function composeFullName(nome: string, sobrenome: string | null): string {
+  return [nome.trim(), sobrenome?.trim() ?? ""].filter((item) => item.length > 0).join(" ");
+}
+
+function normalizeForLookup(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ph/g, "f")
+    .replace(/y/g, "i")
+    .replace(/z/g, "s")
+    .replace(/([bcdfghjklmnpqrstvwxy])\1+/g, "$1")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function calculateMatchScore(query: string, candidate: string): number {
+  if (candidate === query) {
+    return 0;
+  }
+
+  if (candidate.startsWith(query)) {
+    return 1;
+  }
+
+  if (candidate.includes(query)) {
+    return 2;
+  }
+
+  const candidateTokens = candidate.split(" ");
+  const queryTokens = query.split(" ");
+
+  const tokenScore = queryTokens.reduce((score, token) => {
+    const bestTokenDistance = candidateTokens.reduce((bestDistance, candidateToken) => {
+      if (candidateToken.startsWith(token) || token.startsWith(candidateToken)) {
+        return Math.min(bestDistance, 1);
+      }
+
+      return Math.min(bestDistance, getLevenshteinDistance(token, candidateToken));
+    }, Number.POSITIVE_INFINITY);
+
+    return score + bestTokenDistance;
+  }, 0);
+
+  const fullScore = getLevenshteinDistance(query, candidate);
+  return Math.min(fullScore, tokenScore);
+}
+
+function getLevenshteinDistance(left: string, right: string): number {
+  let previousRow = Array.from({ length: right.length + 1 }, (_, index) => index);
+
+  for (let i = 1; i <= left.length; i += 1) {
+    const currentRow = new Array<number>(right.length + 1);
+    currentRow[0] = i;
+
+    for (let j = 1; j <= right.length; j += 1) {
+      const cost = left[i - 1] === right[j - 1] ? 0 : 1;
+      currentRow[j] = Math.min(
+        (previousRow[j] ?? 0) + 1,
+        (currentRow[j - 1] ?? 0) + 1,
+        (previousRow[j - 1] ?? 0) + cost
+      );
+    }
+
+    previousRow = currentRow;
+  }
+
+  return previousRow[right.length] ?? 0;
 }

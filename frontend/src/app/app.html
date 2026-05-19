@@ -1,1 +1,26 @@
-<router-outlet />
+@if (showAppMenu()) {
+  <aside class="app-side-menu" aria-label="Menu principal">
+    <div class="side-menu-brand">
+      <span>Circolo Veneto</span>
+      <strong>Genealogia</strong>
+    </div>
+
+    <nav>
+      @for (item of menuItems; track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="app-side-link-active"
+          [routerLinkActiveOptions]="{ exact: item.path === '/menu' }"
+          class="app-side-link"
+        >
+          <span>{{ item.title }}</span>
+          <small>{{ item.tag }}</small>
+        </a>
+      }
+    </nav>
+  </aside>
+}
+
+<main class="app-content" [class.app-content-with-menu]="showAppMenu()">
+  <router-outlet />
+</main>

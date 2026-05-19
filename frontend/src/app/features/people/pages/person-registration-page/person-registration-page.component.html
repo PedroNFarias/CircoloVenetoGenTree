@@ -54,7 +54,7 @@
         <p class="lookup-muted">Nenhuma pessoa semelhante encontrada.</p>
       } @else {
         <div class="lookup-list">
-          @for (person of searchResults(); track person.id) {
+          @for (person of visibleSearchResults(); track person.id) {
             <article class="lookup-item">
               <strong>{{ getPersonDisplayName(person) }}</strong>
               <span>ID {{ person.id }}</span>
@@ -69,6 +69,15 @@
             </article>
           }
         </div>
+        @if (searchResults().length > visibleSearchResults().length) {
+          <button
+            type="button"
+            class="load-more-button"
+            (click)="openLookupModal('Pessoas encontradas', 'both', searchResults())"
+          >
+            Carregar mais
+          </button>
+        }
       }
     </section>
   } @else {
@@ -111,7 +120,7 @@
         <div class="suggestion-box">
           <span class="suggestion-title">Possiveis cadastros ja existentes</span>
           <div class="suggestion-list">
-            @for (person of titularSuggestions(); track person.id) {
+            @for (person of visibleTitularSuggestions(); track person.id) {
               <article class="suggestion-item">
                 <strong>{{ getPersonDisplayName(person) }}</strong>
                 <span>ID {{ person.id }} • Nascimento: {{ formatLookupDate(person.data_nascimento) }}</span>
@@ -119,6 +128,15 @@
               </article>
             }
           </div>
+          @if (titularSuggestions().length > visibleTitularSuggestions().length) {
+            <button
+              type="button"
+              class="load-more-button compact"
+              (click)="openLookupModal('Possiveis titulares encontrados', 'titular', titularSuggestions())"
+            >
+              Carregar mais
+            </button>
+          }
         </div>
       }
       @if (selectedExistingTitular(); as person) {
@@ -202,7 +220,7 @@
         <div class="suggestion-box">
           <span class="suggestion-title">Possiveis conjuge ja cadastrados</span>
           <div class="suggestion-list">
-            @for (person of conjugeSuggestions(); track person.id) {
+            @for (person of visibleConjugeSuggestions(); track person.id) {
               <article class="suggestion-item">
                 <strong>{{ getPersonDisplayName(person) }}</strong>
                 <span>ID {{ person.id }} • Nascimento: {{ formatLookupDate(person.data_nascimento) }}</span>
@@ -210,6 +228,15 @@
               </article>
             }
           </div>
+          @if (conjugeSuggestions().length > visibleConjugeSuggestions().length) {
+            <button
+              type="button"
+              class="load-more-button compact"
+              (click)="openLookupModal('Possiveis conjuges encontrados', 'conjuge', conjugeSuggestions())"
+            >
+              Carregar mais
+            </button>
+          }
         </div>
       }
       @if (selectedExistingConjuge(); as person) {
@@ -382,5 +409,39 @@
         </section>
       }
     </section>
+  }
+
+  @if (lookupModalOpen()) {
+    <div class="lookup-modal-backdrop" role="presentation" (click)="closeLookupModal()">
+      <section class="lookup-modal" role="dialog" aria-modal="true" aria-labelledby="lookupModalTitle" (click)="$event.stopPropagation()">
+        <div class="lookup-modal-header">
+          <div>
+            <h2 id="lookupModalTitle">{{ lookupModalTitle() }}</h2>
+            <p>{{ lookupModalResults().length }} resultados aproximados</p>
+          </div>
+          <button type="button" class="modal-close-button" aria-label="Fechar modal" (click)="closeLookupModal()">x</button>
+        </div>
+
+        <div class="lookup-modal-list">
+          @for (person of lookupModalResults(); track person.id) {
+            <article class="lookup-item">
+              <strong>{{ getPersonDisplayName(person) }}</strong>
+              <span>ID {{ person.id }} â€¢ Nascimento: {{ formatLookupDate(person.data_nascimento) }}</span>
+              @if (person.observacoes) {
+                <p>{{ person.observacoes }}</p>
+              }
+              <div class="lookup-actions">
+                @if (lookupModalTarget() === 'both' || lookupModalTarget() === 'titular') {
+                  <button type="button" class="small-action-button" (click)="useFoundPerson(person, 'titular')">Usar como titular</button>
+                }
+                @if (lookupModalTarget() === 'both' || lookupModalTarget() === 'conjuge') {
+                  <button type="button" class="small-action-button" (click)="useFoundPerson(person, 'conjuge')">Usar como conjuge</button>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+    </div>
   }
 </main>

@@ -5,12 +5,14 @@ import {
   getAllPeople,
   getPersonById,
   getPersonRelations,
+  searchPeople,
   updatePerson
 } from "../controllers/pessoasController";
 
 export const personRoutes = Router();
 
 personRoutes.get("/getAllPeople", getAllPeople);
+personRoutes.get("/searchPeople", searchPeople);
 personRoutes.post("/createPerson", createPerson);
 personRoutes.get("/getPersonById/:id", getPersonById);
 personRoutes.put("/updatePerson/:id", updatePerson);

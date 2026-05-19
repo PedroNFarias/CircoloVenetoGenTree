@@ -4,8 +4,11 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin, map, of, switchMap, throwError } from 'rxjs';
-import { CreatePersonPayload, PersonRecord, PersonService } from '../../../../core/services/person';
+import { CreatePersonPayload, PersonRecord, PersonSearchMatch, PersonService } from '../../../../core/services/person';
 import { RelationshipService } from '../../../../core/services/relationship';
+
+type LookupContext = 'search' | 'titular' | 'conjuge';
+type LookupModalTarget = 'both' | 'titular' | 'conjuge';
 
 @Component({
   selector: 'app-person-registration-page',
@@ -44,7 +47,22 @@ export class PersonRegistrationPageComponent implements OnInit {
   protected readonly titularSobrenomeBusca = signal('');
   protected readonly conjugeNomeBusca = signal('');
   protected readonly conjugeSobrenomeBusca = signal('');
-  protected readonly registeredPeople = signal<PersonRecord[]>([]);
+  protected readonly searchResults = signal<PersonSearchMatch[]>([]);
+  protected readonly titularSuggestions = signal<PersonSearchMatch[]>([]);
+  protected readonly conjugeSuggestions = signal<PersonSearchMatch[]>([]);
+  protected readonly visibleSearchResults = computed(() => this.searchResults().slice(0, 6));
+  protected readonly visibleTitularSuggestions = computed(() => this.titularSuggestions().slice(0, 6));
+  protected readonly visibleConjugeSuggestions = computed(() => this.conjugeSuggestions().slice(0, 6));
+  protected readonly lookupModalOpen = signal(false);
+  protected readonly lookupModalTitle = signal('');
+  protected readonly lookupModalTarget = signal<LookupModalTarget>('both');
+  protected readonly lookupModalResults = signal<PersonSearchMatch[]>([]);
+  private readonly lookupDebounceTimers: Partial<Record<LookupContext, ReturnType<typeof setTimeout>>> = {};
+  private readonly lookupRequestVersion: Record<LookupContext, number> = {
+    search: 0,
+    titular: 0,
+    conjuge: 0
+  };
 
   protected readonly cadastroForm = this.formBuilder.nonNullable.group({
     nome: ['', Validators.required],
@@ -81,20 +99,7 @@ export class PersonRegistrationPageComponent implements OnInit {
     observacoes: ['']
   });
 
-  protected readonly searchResults = computed(() =>
-    this.buildFuzzyMatches(this.searchQuery())
-  );
-
-  protected readonly titularSuggestions = computed(() =>
-    this.buildFuzzyMatches(this.joinNameParts(this.titularNomeBusca(), this.titularSobrenomeBusca()))
-  );
-
-  protected readonly conjugeSuggestions = computed(() =>
-    this.buildFuzzyMatches(this.joinNameParts(this.conjugeNomeBusca(), this.conjugeSobrenomeBusca()))
-  );
-
   ngOnInit(): void {
-    this.loadRegisteredPeople();
   }
 
   protected hasError(controlName: keyof typeof this.cadastroForm.controls, errorCode: string): boolean {
@@ -113,11 +118,13 @@ export class PersonRegistrationPageComponent implements OnInit {
 
   protected updateSearchQuery(value: string): void {
     this.searchQuery.set(value);
+    this.schedulePeopleLookup('search', value);
   }
 
   protected updateTitularLookup(clearSelection = true): void {
     this.titularNomeBusca.set(this.cadastroForm.controls.nome.value.trim());
     this.titularSobrenomeBusca.set(this.cadastroForm.controls.sobrenome.value.trim());
+    this.schedulePeopleLookup('titular', this.joinNameParts(this.titularNomeBusca(), this.titularSobrenomeBusca()));
     if (clearSelection) {
       this.clearSelectedExistingPerson('titular');
     }
@@ -126,6 +133,7 @@ export class PersonRegistrationPageComponent implements OnInit {
   protected updateConjugeLookup(clearSelection = true): void {
     this.conjugeNomeBusca.set(this.cadastroForm.controls.conjugeNome.value.trim());
     this.conjugeSobrenomeBusca.set(this.cadastroForm.controls.conjugeSobrenome.value.trim());
+    this.schedulePeopleLookup('conjuge', this.joinNameParts(this.conjugeNomeBusca(), this.conjugeSobrenomeBusca()));
     if (clearSelection) {
       this.clearSelectedExistingPerson('conjuge');
     }
@@ -133,6 +141,7 @@ export class PersonRegistrationPageComponent implements OnInit {
 
   protected useFoundPerson(person: PersonRecord, target: 'titular' | 'conjuge'): void {
     this.searchMode.set('register');
+    this.closeLookupModal();
 
     if (target === 'titular') {
       this.selectedExistingTitular.set(person);
@@ -171,6 +180,17 @@ export class PersonRegistrationPageComponent implements OnInit {
 
     this.selectedExistingConjuge.set(null);
     this.enableConjugeFields();
+  }
+
+  protected openLookupModal(title: string, target: LookupModalTarget, results: PersonSearchMatch[]): void {
+    this.lookupModalTitle.set(title);
+    this.lookupModalTarget.set(target);
+    this.lookupModalResults.set(results);
+    this.lookupModalOpen.set(true);
+  }
+
+  protected closeLookupModal(): void {
+    this.lookupModalOpen.set(false);
   }
 
   protected preencherDadosTeste(): void {
@@ -345,6 +365,8 @@ export class PersonRegistrationPageComponent implements OnInit {
           this.titularSobrenomeBusca.set('');
           this.conjugeNomeBusca.set('');
     this.conjugeSobrenomeBusca.set('');
+    this.titularSuggestions.set([]);
+    this.conjugeSuggestions.set([]);
     this.enableTitularFields();
     this.enableConjugeFields();
   }
@@ -646,111 +668,81 @@ export class PersonRegistrationPageComponent implements OnInit {
     this.cadastroForm.controls.conjugeObservacoes.enable();
   }
 
-  private loadRegisteredPeople(): void {
-    this.isLoadingPeople.set(true);
-    this.peopleLookupError.set('');
-
-    this.personService
-      .getAllPeople()
-      .pipe(finalize(() => this.isLoadingPeople.set(false)))
-      .subscribe({
-        next: (people) => this.registeredPeople.set(people),
-        error: () => this.peopleLookupError.set('Nao foi possivel carregar a lista de pessoas ja cadastradas.')
-      });
-  }
-
-  private buildFuzzyMatches(query: string): Array<PersonRecord & { score: number }> {
+  private schedulePeopleLookup(context: LookupContext, query: string): void {
     const trimmedQuery = query.trim();
-    if (trimmedQuery.length < 2) {
-      return [];
+    const currentTimer = this.lookupDebounceTimers[context];
+    if (currentTimer) {
+      clearTimeout(currentTimer);
     }
 
-    const normalizedQuery = this.normalizeForLookup(trimmedQuery);
+    if (trimmedQuery.length < 2) {
+      this.lookupRequestVersion[context] += 1;
+      this.setLookupResults(context, []);
+      if (context === 'search') {
+        this.isLoadingPeople.set(false);
+      }
+      return;
+    }
 
-    return this.registeredPeople()
-      .map((person) => {
-        const fullName = this.getPersonDisplayName(person);
-        const normalizedName = this.normalizeForLookup(fullName);
-        const score = this.calculateMatchScore(normalizedQuery, normalizedName);
-        return { ...person, score };
-      })
-      .filter((person) => person.score <= 4)
-      .sort((a, b) => a.score - b.score || a.nome.localeCompare(b.nome))
-      .slice(0, 6);
+    this.lookupDebounceTimers[context] = setTimeout(() => {
+      this.runPeopleLookup(context, trimmedQuery);
+    }, 300);
   }
 
   private joinNameParts(nome: string, sobrenome: string): string {
     return [nome.trim(), sobrenome.trim()].filter((item) => item.length > 0).join(' ');
   }
 
-  private normalizeForLookup(value: string): string {
-    return value
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/ph/g, 'f')
-      .replace(/y/g, 'i')
-      .replace(/z/g, 's')
-      .replace(/([bcdfghjklmnpqrstvwxy])\1+/g, '$1')
-      .replace(/[^a-z0-9\s]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
+  private runPeopleLookup(context: LookupContext, query: string): void {
+    const requestVersion = this.lookupRequestVersion[context] + 1;
+    this.lookupRequestVersion[context] = requestVersion;
 
-  private calculateMatchScore(query: string, candidate: string): number {
-    if (candidate === query) {
-      return 0;
+    if (context === 'search') {
+      this.isLoadingPeople.set(true);
+      this.peopleLookupError.set('');
     }
 
-    if (candidate.startsWith(query)) {
-      return 1;
-    }
+    this.personService
+      .searchPeople(query, 100)
+      .pipe(
+        finalize(() => {
+          if (context === 'search' && this.lookupRequestVersion[context] === requestVersion) {
+            this.isLoadingPeople.set(false);
+          }
+        })
+      )
+      .subscribe({
+        next: (people) => {
+          if (this.lookupRequestVersion[context] !== requestVersion) {
+            return;
+          }
 
-    if (candidate.includes(query)) {
-      return 2;
-    }
+          this.setLookupResults(context, people);
+        },
+        error: () => {
+          if (this.lookupRequestVersion[context] !== requestVersion) {
+            return;
+          }
 
-    const candidateTokens = candidate.split(' ');
-    const queryTokens = query.split(' ');
-
-    const tokenScore = queryTokens.reduce((score, token) => {
-      const bestTokenDistance = candidateTokens.reduce((bestDistance, candidateToken) => {
-        if (candidateToken.startsWith(token) || token.startsWith(candidateToken)) {
-          return Math.min(bestDistance, 1);
+          this.setLookupResults(context, []);
+          if (context === 'search') {
+            this.peopleLookupError.set('Nao foi possivel pesquisar pessoas cadastradas.');
+          }
         }
-
-        return Math.min(bestDistance, this.getLevenshteinDistance(token, candidateToken));
-      }, Number.POSITIVE_INFINITY);
-
-      return score + bestTokenDistance;
-    }, 0);
-
-    const fullScore = this.getLevenshteinDistance(query, candidate);
-    return Math.min(fullScore, tokenScore);
+      });
   }
 
-  private getLevenshteinDistance(left: string, right: string): number {
-    const matrix = Array.from({ length: left.length + 1 }, () => new Array<number>(right.length + 1).fill(0));
-
-    for (let i = 0; i <= left.length; i += 1) {
-      matrix[i][0] = i;
+  private setLookupResults(context: LookupContext, results: PersonSearchMatch[]): void {
+    if (context === 'search') {
+      this.searchResults.set(results);
+      return;
     }
 
-    for (let j = 0; j <= right.length; j += 1) {
-      matrix[0][j] = j;
+    if (context === 'titular') {
+      this.titularSuggestions.set(results);
+      return;
     }
 
-    for (let i = 1; i <= left.length; i += 1) {
-      for (let j = 1; j <= right.length; j += 1) {
-        const cost = left[i - 1] === right[j - 1] ? 0 : 1;
-        matrix[i][j] = Math.min(
-          matrix[i - 1][j] + 1,
-          matrix[i][j - 1] + 1,
-          matrix[i - 1][j - 1] + cost
-        );
-      }
-    }
-
-    return matrix[left.length][right.length];
+    this.conjugeSuggestions.set(results);
   }
 }
