@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 import { z } from "zod";
+import { v4 as uuidv4 } from "uuid";
 import { pool } from "../config/database";
+import { RelationType } from "../types/models";
 
 const personPayloadSchema = z.object({
   nome: z.string().min(1),
@@ -16,6 +18,24 @@ const peopleSearchQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional()
 });
 
+const bulkImportPersonSchema = personPayloadSchema.extend({
+  importId: z.union([z.string().min(1), z.number().int()]).optional(),
+  id: z.number().int().positive().optional()
+});
+
+const bulkImportRelationshipSchema = z.object({
+  personImportId: z.union([z.string().min(1), z.number().int()]).optional(),
+  relatedPersonImportId: z.union([z.string().min(1), z.number().int()]).optional(),
+  personId: z.number().int().positive().optional(),
+  relatedPersonId: z.number().int().positive().optional(),
+  relationType: z.enum(["SPOUSE", "PARENT", "CHILD", "SIBLING"])
+});
+
+const bulkImportSchema = z.object({
+  people: z.array(bulkImportPersonSchema).min(1),
+  relationships: z.array(bulkImportRelationshipSchema).optional().default([])
+});
+
 type PersonSearchRow = {
   id: number;
   nome: string;
@@ -26,6 +46,18 @@ type PersonSearchRow = {
   observacoes: string | null;
   trigram_score: number;
 };
+
+type BulkImportRelationship = z.infer<typeof bulkImportRelationshipSchema>;
+
+function getInverseRelationType(relationType: RelationType): RelationType {
+  if (relationType === "PARENT") return "CHILD";
+  if (relationType === "CHILD") return "PARENT";
+  return relationType;
+}
+
+function getImportKey(value: string | number): string {
+  return String(value);
+}
 
 function parseRouteId(idParam: string | string[] | undefined): number | null {
   if (!idParam) {
@@ -69,6 +101,155 @@ export async function createPerson(req: Request, res: Response): Promise<void> {
   );
 
   res.status(201).json(result.rows[0]);
+}
+
+export async function bulkImportPeople(req: Request, res: Response): Promise<void> {
+  const parseResult = bulkImportSchema.safeParse(req.body);
+
+  if (!parseResult.success) {
+    res.status(400).json({ errors: parseResult.error.flatten() });
+    return;
+  }
+
+  const { people, relationships } = parseResult.data;
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const idMap = new Map<string, number>();
+    const createdPeople = [];
+
+    for (let index = 0; index < people.length; index += 1) {
+      const person = people[index];
+      if (!person) {
+        continue;
+      }
+
+      const importKey = person.importId !== undefined
+        ? getImportKey(person.importId)
+        : person.id !== undefined
+          ? getImportKey(person.id)
+          : `index:${index}`;
+
+      if (idMap.has(importKey)) {
+        await client.query("ROLLBACK");
+        res.status(400).json({ message: `Identificador de importacao duplicado: ${importKey}` });
+        return;
+      }
+
+      const result = await client.query(
+        `
+          INSERT INTO "pessoas"
+          ("nome", "sobrenome", "sexo", "data_nascimento", "data_obito", "observacoes")
+          VALUES ($1, $2, $3, $4, $5, $6)
+          RETURNING *
+        `,
+        [
+          person.nome,
+          person.sobrenome ?? null,
+          person.sexo ?? null,
+          person.data_nascimento ?? null,
+          person.data_obito ?? null,
+          person.observacoes ?? null
+        ]
+      );
+
+      const createdPerson = result.rows[0];
+      idMap.set(importKey, createdPerson.id);
+      createdPeople.push(createdPerson);
+    }
+
+    const resolvePersonId = (relationship: BulkImportRelationship, side: "person" | "relatedPerson"): number | null => {
+      const importId = side === "person" ? relationship.personImportId : relationship.relatedPersonImportId;
+      const id = side === "person" ? relationship.personId : relationship.relatedPersonId;
+
+      if (importId !== undefined) {
+        return idMap.get(getImportKey(importId)) ?? null;
+      }
+
+      if (id !== undefined) {
+        return idMap.get(getImportKey(id)) ?? id;
+      }
+
+      return null;
+    };
+
+    let createdRelationships = 0;
+    let skippedExistingRelationships = 0;
+
+    for (const relationship of relationships) {
+      const personId = resolvePersonId(relationship, "person");
+      const relatedPersonId = resolvePersonId(relationship, "relatedPerson");
+
+      if (personId === null || relatedPersonId === null) {
+        await client.query("ROLLBACK");
+        res.status(400).json({ message: "Relacionamento referencia uma pessoa inexistente no JSON importado." });
+        return;
+      }
+
+      if (personId === relatedPersonId) {
+        await client.query("ROLLBACK");
+        res.status(400).json({ message: "Nao e permitido relacionar uma pessoa com ela mesma." });
+        return;
+      }
+
+      const personCheck = await client.query(
+        `SELECT "id" FROM "pessoas" WHERE "id" = ANY($1::int[])`,
+        [[personId, relatedPersonId]]
+      );
+
+      if (personCheck.rowCount !== 2) {
+        await client.query("ROLLBACK");
+        res.status(400).json({ message: "Relacionamento referencia uma pessoa que nao existe no banco." });
+        return;
+      }
+
+      const direct = await client.query(
+        `
+          INSERT INTO "Relationships"
+          ("id", "personId", "relatedPersonId", "relationType")
+          VALUES ($1, $2, $3, $4)
+          ON CONFLICT ("personId", "relatedPersonId", "relationType") DO NOTHING
+          RETURNING "id"
+        `,
+        [uuidv4(), personId, relatedPersonId, relationship.relationType]
+      );
+
+      const inverseRelationType = getInverseRelationType(relationship.relationType);
+      const inverse = await client.query(
+        `
+          INSERT INTO "Relationships"
+          ("id", "personId", "relatedPersonId", "relationType")
+          VALUES ($1, $2, $3, $4)
+          ON CONFLICT ("personId", "relatedPersonId", "relationType") DO NOTHING
+          RETURNING "id"
+        `,
+        [uuidv4(), relatedPersonId, personId, inverseRelationType]
+      );
+
+      createdRelationships += (direct.rowCount ?? 0) + (inverse.rowCount ?? 0);
+      if (!direct.rowCount) {
+        skippedExistingRelationships += 1;
+      }
+    }
+
+    await client.query("COMMIT");
+
+    res.status(201).json({
+      message: "Importacao concluida.",
+      createdPeople: createdPeople.length,
+      createdRelationships,
+      skippedExistingRelationships,
+      idMap: Object.fromEntries(idMap),
+      people: createdPeople
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function getPersonById(req: Request, res: Response): Promise<void> {

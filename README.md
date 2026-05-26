@@ -279,6 +279,41 @@ No backend, prefira versionar rotas assim:
 - `GET /api/people/:id` -> buscar pessoa por id
 - `PUT /api/people/:id` -> atualizar pessoa
 - `DELETE /api/people/:id` -> remover pessoa
+- `POST /api/people/bulkImport` -> importar pessoas e relações em massa via JSON
+
+Exemplo de importação em massa:
+
+```json
+{
+  "people": [
+    {
+      "importId": "old-1",
+      "nome": "Giuseppe",
+      "sobrenome": "Rossi",
+      "sexo": "M",
+      "data_nascimento": "1880-04-12",
+      "data_obito": null,
+      "observacoes": "Cidade de nascimento: Treviso"
+    },
+    {
+      "importId": "old-2",
+      "nome": "Maria",
+      "sobrenome": "Bianchi",
+      "sexo": "F",
+      "data_nascimento": "1883-09-02"
+    }
+  ],
+  "relationships": [
+    {
+      "personImportId": "old-1",
+      "relatedPersonImportId": "old-2",
+      "relationType": "SPOUSE"
+    }
+  ]
+}
+```
+
+A resposta retorna um `idMap`, relacionando cada `importId` antigo ao novo `id` criado no banco.
 
 ### Relações
 
