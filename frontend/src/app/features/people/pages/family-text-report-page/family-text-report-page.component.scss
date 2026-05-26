@@ -2,9 +2,8 @@
   min-height: 100dvh;
   padding: clamp(1rem, 3vw, 2.5rem);
   background:
-    radial-gradient(circle at top left, rgb(0 146 70 / 12%), transparent 32%),
-    radial-gradient(circle at bottom right, rgb(0 146 70 / 8%), transparent 30%),
-    linear-gradient(140deg, #eaf5ee 0%, #f5fbf7 52%, #fff 100%);
+    linear-gradient(180deg, rgb(255 255 255 / 72%), rgb(255 255 255 / 72%)),
+    linear-gradient(140deg, #f4f1ea 0%, #eef5ef 52%, #fbf2f3 100%);
 }
 
 .report-hero,
@@ -24,7 +23,6 @@
 
 .report-hero {
   padding: 1.2rem 1.4rem;
-  animation: reveal 500ms ease-out;
 
   h1 {
     margin: 0.2rem 0 0.45rem;
@@ -51,7 +49,6 @@
   display: grid;
   grid-template-columns: minmax(260px, 330px) minmax(0, 1fr);
   gap: 1rem;
-  animation: reveal 620ms ease-out;
 }
 
 .report-controls,
@@ -192,17 +189,5 @@
 
   .report-preview-header {
     flex-direction: column;
-  }
-}
-
-@keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }

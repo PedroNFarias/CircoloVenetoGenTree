@@ -18,24 +18,6 @@ const peopleSearchQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional()
 });
 
-const bulkImportPersonSchema = personPayloadSchema.extend({
-  importId: z.union([z.string().min(1), z.number().int()]).optional(),
-  id: z.number().int().positive().optional()
-});
-
-const bulkImportRelationshipSchema = z.object({
-  personImportId: z.union([z.string().min(1), z.number().int()]).optional(),
-  relatedPersonImportId: z.union([z.string().min(1), z.number().int()]).optional(),
-  personId: z.number().int().positive().optional(),
-  relatedPersonId: z.number().int().positive().optional(),
-  relationType: z.enum(["SPOUSE", "PARENT", "CHILD", "SIBLING"])
-});
-
-const bulkImportSchema = z.object({
-  people: z.array(bulkImportPersonSchema).min(1),
-  relationships: z.array(bulkImportRelationshipSchema).optional().default([])
-});
-
 type PersonSearchRow = {
   id: number;
   nome: string;
@@ -46,18 +28,6 @@ type PersonSearchRow = {
   observacoes: string | null;
   trigram_score: number;
 };
-
-type BulkImportRelationship = z.infer<typeof bulkImportRelationshipSchema>;
-
-function getInverseRelationType(relationType: RelationType): RelationType {
-  if (relationType === "PARENT") return "CHILD";
-  if (relationType === "CHILD") return "PARENT";
-  return relationType;
-}
-
-function getImportKey(value: string | number): string {
-  return String(value);
-}
 
 function parseRouteId(idParam: string | string[] | undefined): number | null {
   if (!idParam) {
