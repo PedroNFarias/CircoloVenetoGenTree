@@ -12,6 +12,10 @@ export class RelationshipService {
   createRelationship(payload: CreateRelationshipPayload): Observable<RelationshipRecord> {
     return this.http.post<RelationshipRecord>(`${API_BASE_URL}/relationships/createRelationship`, payload);
   }
+
+  getAllRelationships(): Observable<RelationshipRecord[]> {
+    return this.http.get<RelationshipRecord[]>(`${API_BASE_URL}/relationships/getAllRelationships`);
+  }
 }
 
 export interface CreateRelationshipPayload {

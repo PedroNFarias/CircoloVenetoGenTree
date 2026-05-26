@@ -418,14 +418,15 @@
     font-weight: 700;
     letter-spacing: 0.03em;
     color: #fff;
-    background: linear-gradient(90deg, #009246 0%, #ffffff 49%, #ce2b37 100%);
-    background-size: 180% 100%;
-    text-shadow: 0 1px 0 rgb(0 0 0 / 20%);
-    transition: background-position 200ms ease;
+    background: #096938;
+    transition:
+      background 160ms ease,
+      transform 160ms ease;
   }
 
   button:hover {
-    background-position: 100% 0;
+    background: #07582f;
+    transform: translateY(-1px);
   }
 
   button:disabled {
