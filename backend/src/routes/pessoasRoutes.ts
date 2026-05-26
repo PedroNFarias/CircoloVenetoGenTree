@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  bulkImportPeople,
   createPerson,
   deletePerson,
   getAllPeople,
@@ -14,6 +15,7 @@ export const personRoutes = Router();
 personRoutes.get("/getAllPeople", getAllPeople);
 personRoutes.get("/searchPeople", searchPeople);
 personRoutes.post("/createPerson", createPerson);
+personRoutes.post("/bulkImport", bulkImportPeople);
 personRoutes.get("/getPersonById/:id", getPersonById);
 personRoutes.put("/updatePerson/:id", updatePerson);
 personRoutes.delete("/deletePerson/:id", deletePerson);

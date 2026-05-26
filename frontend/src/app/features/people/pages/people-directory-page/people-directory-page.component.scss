@@ -3,9 +3,9 @@
   min-height: 100dvh;
   padding: clamp(1rem, 3vw, 2.4rem);
   background:
-    radial-gradient(circle at top left, rgb(0 146 70 / 9%), transparent 32%),
-    radial-gradient(circle at top right, rgb(206 43 55 / 9%), transparent 30%),
-    linear-gradient(180deg, #f6f2ea 0%, #f2f5f1 48%, #fbf8f2 100%);
+    radial-gradient(circle at top left, rgb(0 146 70 / 12%), transparent 32%),
+    radial-gradient(circle at bottom right, rgb(0 146 70 / 8%), transparent 30%),
+    linear-gradient(140deg, #eaf5ee 0%, #f5fbf7 52%, #fff 100%);
 }
 
 .back-to-menu {
@@ -41,6 +41,7 @@
   display: flex;
   justify-content: space-between;
   gap: 1rem;
+  animation: reveal 500ms ease-out;
 
   h1 {
     margin: 0.15rem 0 0.4rem;
@@ -83,6 +84,7 @@
   display: grid;
   grid-template-columns: 330px minmax(0, 1fr);
   gap: 1rem;
+  animation: reveal 620ms ease-out;
 }
 
 .directory-sidebar,
@@ -325,5 +327,17 @@
 
   .summary-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

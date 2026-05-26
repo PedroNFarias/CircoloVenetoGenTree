@@ -3,8 +3,8 @@
   padding: clamp(1.2rem, 4vw, 3rem);
   background:
     radial-gradient(circle at top left, rgb(0 146 70 / 15%), transparent 28%),
-    radial-gradient(circle at bottom right, rgb(206 43 55 / 14%), transparent 30%),
-    linear-gradient(140deg, #f6f1e8 0%, #f0f5ef 50%, #fbf7f0 100%);
+    radial-gradient(circle at bottom right, rgb(0 146 70 / 8%), transparent 30%),
+    linear-gradient(140deg, #eaf5ee 0%, #f5fbf7 52%, #fff 100%);
 }
 
 .menu-hero {
@@ -15,6 +15,7 @@
   background: rgb(255 255 255 / 82%);
   border: 1px solid rgb(17 17 17 / 8%);
   box-shadow: 0 18px 38px rgb(17 17 17 / 10%);
+  animation: reveal 500ms ease-out;
 
   h1 {
     margin: 0.2rem 0 0.45rem;
@@ -45,6 +46,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 1rem;
+  animation: reveal 620ms ease-out;
 }
 
 .menu-card {
@@ -96,5 +98,17 @@
 @media (max-width: 920px) {
   .menu-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

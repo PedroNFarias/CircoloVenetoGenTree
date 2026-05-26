@@ -1,10 +1,30 @@
 <div class="tree-wrapper">
   <div class="search-bar">
-    <input
-      [(ngModel)]="searchName"
-      placeholder="Digite o nome da pessoa..."
-      (keyup.enter)="search()"
-    />
+    <div class="search-field">
+      <input
+        [(ngModel)]="searchName"
+        placeholder="Digite o nome da pessoa..."
+        autocomplete="off"
+        (input)="onSearchInput()"
+        (focus)="onSearchInput()"
+        (blur)="hideSuggestions()"
+        (keyup.enter)="search()"
+      />
+
+      <div class="suggestions-panel" *ngIf="showSuggestions && filteredSuggestions.length > 0">
+        <button
+          type="button"
+          class="suggestion-option"
+          *ngFor="let person of filteredSuggestions"
+          (mousedown)="selectSuggestion(person)"
+        >
+          <strong>{{ getPersonDisplayName(person) }}</strong>
+          <span>Nascimento: {{ formatDate(person.data_nascimento) }}</span>
+          <span>Pais: {{ getParentNames(person) }}</span>
+          <span>Cidade de nascimento: {{ getBirthCity(person) }}</span>
+        </button>
+      </div>
+    </div>
     <button (click)="search()">Buscar</button>
   </div>
   <div #chartContainer class="chart-container"></div>
