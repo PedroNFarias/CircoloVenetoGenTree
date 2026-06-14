@@ -6,22 +6,12 @@
   </section>
 
   <section class="menu-grid">
-    <a routerLink="/login" class="menu-card">
-      <span class="menu-tag">Acesso</span>
-      <h2>Login</h2>
-      <p>Entre com seu usuario para continuar o trabalho de cadastramento.</p>
-    </a>
-
-    <a routerLink="/cadastro-pessoas" class="menu-card">
-      <span class="menu-tag">Cadastro</span>
-      <h2>Cadastrar Pessoas</h2>
-      <p>Registre casal, filhos e dados genealogicos em um fluxo continuo.</p>
-    </a>
-
-    <a routerLink="/consulta-pessoas" class="menu-card">
-      <span class="menu-tag">Consulta</span>
-      <h2>Consultar Pessoas</h2>
-      <p>Busque pessoas ja cadastradas e visualize pais, filhos e conjuge.</p>
-    </a>
+    @for (item of menuItems; track item.path) {
+      <a [routerLink]="item.path" class="menu-card">
+        <span class="menu-tag">{{ item.tag }}</span>
+        <h2>{{ item.title }}</h2>
+        <p>{{ item.description }}</p>
+      </a>
+    }
   </section>
 </main>

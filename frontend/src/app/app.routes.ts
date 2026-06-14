@@ -32,6 +32,12 @@ export const routes: Routes = [
         component: VisualizerTreeComponent
     },
     {
+        path: 'relatorio-familias',
+        loadComponent: () =>
+            import('./features/people/pages/family-text-report-page/family-text-report-page.component')
+                .then((module) => module.FamilyTextReportPageComponent)
+    },
+    {
         path: '**',
         redirectTo: 'menu'
     }

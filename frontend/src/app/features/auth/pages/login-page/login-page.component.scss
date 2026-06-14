@@ -3,7 +3,9 @@
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(280px, 1.1fr) minmax(320px, 0.9fr);
-  background: linear-gradient(130deg, #f5efe5 0%, #f2f2f2 45%, #dce9df 100%);
+  background:
+    radial-gradient(circle at top left, rgb(0 146 70 / 12%), transparent 30%),
+    linear-gradient(140deg, #eaf5ee 0%, #f5fbf7 52%, #fff 100%);
 }
 
 .back-to-menu {
@@ -32,8 +34,8 @@
   padding: clamp(2rem, 5vw, 4.5rem);
   background:
     radial-gradient(circle at 10% 10%, rgb(0 146 70 / 30%), transparent 35%),
-    radial-gradient(circle at 85% 80%, rgb(206 43 55 / 25%), transparent 45%),
-    #fffcf7;
+    radial-gradient(circle at 85% 80%, rgb(0 146 70 / 10%), transparent 45%),
+    #fff;
   border-right: 2px solid rgb(17 17 17 / 8%);
   display: flex;
   flex-direction: column;

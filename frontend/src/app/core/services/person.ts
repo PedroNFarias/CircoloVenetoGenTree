@@ -17,6 +17,15 @@ export class PersonService {
     return this.http.get<PersonRecord[]>(`${API_BASE_URL}/people/getAllPeople`);
   }
 
+  searchPeople(query: string, limit = 100): Observable<PersonSearchMatch[]> {
+    return this.http.get<PersonSearchMatch[]>(`${API_BASE_URL}/people/searchPeople`, {
+      params: {
+        q: query,
+        limit
+      }
+    });
+  }
+
   getPersonRelations(personId: number | string): Observable<PersonRelationRecord[]> {
     return this.http.get<PersonRelationRecord[]>(`${API_BASE_URL}/people/getPersonRelations/${personId}`);
   }
@@ -39,6 +48,11 @@ export interface PersonRecord {
   data_nascimento: string | null;
   data_obito: string | null;
   observacoes: string | null;
+}
+
+export interface PersonSearchMatch extends PersonRecord {
+  score: number;
+  trigramScore: number;
 }
 
 export interface PersonRelationRecord {

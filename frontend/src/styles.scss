@@ -29,3 +29,77 @@ h5,
 h6 {
 	font-family: 'Cormorant Garamond', Georgia, serif;
 }
+
+.load-more-button {
+	min-height: 2.45rem;
+	margin-top: 0.85rem;
+	padding: 0 1rem;
+	border: 1px solid rgb(141 17 17 / 22%);
+	border-radius: 999px;
+	background: #fff;
+	color: #8d1111;
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.load-more-button.compact {
+	margin-top: 0.7rem;
+}
+
+.lookup-modal-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 20;
+	display: grid;
+	place-items: center;
+	padding: 1rem;
+	background: rgb(17 17 17 / 45%);
+}
+
+.lookup-modal {
+	width: min(860px, 100%);
+	max-height: min(760px, 88dvh);
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	border-radius: 1rem;
+	background: #fff;
+	overflow: hidden;
+}
+
+.lookup-modal-header {
+	display: flex;
+	align-items: start;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 1rem 1.15rem;
+	border-bottom: 1px solid rgb(17 17 17 / 8%);
+}
+
+.lookup-modal-header h2 {
+	margin: 0;
+	color: #1f1f1f;
+}
+
+.lookup-modal-header p {
+	margin: 0.25rem 0 0;
+	color: #606060;
+}
+
+.modal-close-button {
+	width: 2.35rem;
+	height: 2.35rem;
+	border: 1px solid rgb(17 17 17 / 12%);
+	border-radius: 999px;
+	background: #fff;
+	color: #8d1111;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+.lookup-modal-list {
+	display: grid;
+	gap: 0.75rem;
+	padding: 1rem;
+	overflow: auto;
+}

@@ -1,0 +1,65 @@
+<main class="text-report-page">
+  <header class="report-hero">
+    <p class="eyebrow">Relatorio textual</p>
+    <h1>Gerador de familias</h1>
+    <p>Monte uma visao tabulada com conjuges, pais, filhos, avos, netos e demais geracoes relacionadas.</p>
+  </header>
+
+  <section class="report-workspace">
+    <aside class="report-controls">
+      <label for="personSearch">Pessoa base</label>
+      <input
+        id="personSearch"
+        type="text"
+        [ngModel]="searchTerm()"
+        (ngModelChange)="updateSearchTerm($event)"
+        placeholder="Digite parte do nome"
+      />
+
+      @if (isLoading()) {
+        <p class="report-muted">Carregando dados familiares...</p>
+      } @else if (errorMessage()) {
+        <p class="report-error">{{ errorMessage() }}</p>
+      } @else {
+        <div class="person-options">
+          @for (person of filteredPeople(); track person.id) {
+            <button type="button" [class.person-option-active]="isSelectedPerson(person)" (click)="selectPerson(person)">
+              <strong>{{ getPersonDisplayName(person) }}</strong>
+              <span>ID {{ person.id }} | Nascimento: {{ formatDate(person.data_nascimento) }}</span>
+            </button>
+          }
+        </div>
+      }
+    </aside>
+
+    <section class="report-preview">
+      @if (selectedPerson(); as person) {
+        <div class="report-preview-header">
+          <div>
+            <p class="eyebrow">Familia selecionada</p>
+            <h2>{{ getPersonDisplayName(person) }}</h2>
+          </div>
+          <div class="report-actions">
+            <button type="button" (click)="downloadHtml()">Baixar HTML</button>
+            <button type="button" (click)="downloadPdf()">Baixar PDF</button>
+          </div>
+        </div>
+
+        <div class="report-table" role="table" aria-label="Relatorio familiar tabulado">
+          @for (line of reportLines(); track $index) {
+            <div class="report-row" role="row" [style.--level]="line.level">
+              <strong role="cell">{{ line.label }}</strong>
+              <span role="cell">{{ line.value }}</span>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="empty-report">
+          <p class="eyebrow">Aguardando selecao</p>
+          <h2>Escolha uma pessoa para gerar o relatorio</h2>
+          <p>O resultado aparece aqui em formato textual e pode ser baixado como HTML ou PDF.</p>
+        </div>
+      }
+    </section>
+  </section>
+</main>

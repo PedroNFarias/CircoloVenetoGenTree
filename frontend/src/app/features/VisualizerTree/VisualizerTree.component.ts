@@ -11,6 +11,7 @@ interface Person {
   sexo: string | null;
   data_nascimento: string | null;
   data_obito: string | null;
+  observacoes: string | null;
 }
 
 interface Relationship {
@@ -32,6 +33,8 @@ interface ChartNode {
   spouseBirth?: string | null;
   spouseDeath?: string | null;
   isPhantom?: boolean;
+  isSelected?: boolean;
+  _expanded?: boolean;
 }
 
 const PHANTOM_ID = '__phantom_root__';
@@ -49,6 +52,7 @@ export class VisualizerTreeComponent implements OnInit {
   searchName: string = '';
   people: Person[] = [];
   relationships: Relationship[] = [];
+  showSuggestions = false;
 
   constructor(private http: HttpClient) {}
 
@@ -74,8 +78,88 @@ export class VisualizerTreeComponent implements OnInit {
     return date ? date.substring(0, 4) : null;
   }
 
+  formatDate(date: string | null): string {
+    if (!date) {
+      return 'Nao informado';
+    }
+
+    const match = date.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!match) {
+      return date;
+    }
+
+    const [, year, month, day] = match;
+    return `${day}/${month}/${year}`;
+  }
+
   private getPersonLabel(person: Person): string {
     return `${person.nome}${person.sobrenome ? ' ' + person.sobrenome : ''}`;
+  }
+
+  get filteredSuggestions(): Person[] {
+    const term = this.normalize(this.searchName);
+    if (term.length < 2) {
+      return [];
+    }
+
+    return this.people
+      .filter(person => this.normalize(this.getPersonLabel(person)).includes(term))
+      .sort((left, right) => {
+        const leftName = this.normalize(this.getPersonLabel(left));
+        const rightName = this.normalize(this.getPersonLabel(right));
+        const leftStarts = leftName.startsWith(term) ? 0 : 1;
+        const rightStarts = rightName.startsWith(term) ? 0 : 1;
+
+        return leftStarts - rightStarts || leftName.localeCompare(rightName);
+      })
+      .slice(0, 8);
+  }
+
+  onSearchInput(): void {
+    this.showSuggestions = true;
+  }
+
+  hideSuggestions(): void {
+    window.setTimeout(() => {
+      this.showSuggestions = false;
+    }, 160);
+  }
+
+  selectSuggestion(person: Person): void {
+    this.searchName = this.getPersonLabel(person);
+    this.showSuggestions = false;
+    this.renderPersonTree(person);
+  }
+
+  getPersonDisplayName(person: Person): string {
+    return this.getPersonLabel(person);
+  }
+
+  getBirthCity(person: Person): string {
+    const notes = person.observacoes ?? '';
+    const match = notes.match(/Cidade de nascimento:\s*([^|;\n]+)/i);
+
+    return match?.[1]?.trim() || 'Nao informado';
+  }
+
+  getParentNames(person: Person): string {
+    const personMap = new Map(this.people.map(p => [p.id, p]));
+    const parents = this.relationships
+      .filter(r => r.personId === person.id && r.relationType === 'CHILD')
+      .map(r => personMap.get(r.relatedPersonId))
+      .filter((parent): parent is Person => parent !== undefined)
+      .map(parent => this.getPersonLabel(parent));
+
+    return parents.length > 0 ? parents.join(' e ') : 'Nao informado';
+  }
+
+  private normalize(value: string): string {
+    return value
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   private findRoots(personId: number, visited: Set<number> = new Set()): number[] {
@@ -100,7 +184,7 @@ export class VisualizerTreeComponent implements OnInit {
     return [...new Set(roots)];
   }
 
-  buildTree(rootId: number): ChartNode[] {
+  buildTree(rootId: number, selectedPersonId: number): ChartNode[] {
     const nodes: ChartNode[] = [];
     const visited = new Set<number>();
     const personMap = new Map(this.people.map(p => [p.id, p]));
@@ -140,6 +224,8 @@ export class VisualizerTreeComponent implements OnInit {
         spouseBirth: spouse ? this.formatYear(spouse.data_nascimento) : null,
         spouseDeath: spouse ? this.formatYear(spouse.data_obito) : null,
         isPhantom: false,
+        isSelected: personId === selectedPersonId || spouseRel?.relatedPersonId === selectedPersonId,
+        _expanded: true,
       });
 
       const parentIds = spouse && spouseRel
@@ -168,6 +254,8 @@ export class VisualizerTreeComponent implements OnInit {
       birth: null,
       death: null,
       isPhantom: true,
+      isSelected: false,
+      _expanded: true,
     });
 
     for (const root of primaryRoots) {
@@ -195,19 +283,26 @@ export class VisualizerTreeComponent implements OnInit {
   }
 
   search(): void {
-    const name = this.searchName?.trim().toLowerCase();
-    if (!name) return;
+    const normalizedName = this.normalize(this.searchName);
+    if (!normalizedName) return;
 
-    const found = this.people.find(p =>
-      this.getPersonLabel(p).toLowerCase().includes(name)
-    );
+    const found =
+      this.people.find(p => this.normalize(this.getPersonLabel(p)) === normalizedName) ??
+      this.filteredSuggestions[0] ??
+      this.people.find(p => this.normalize(this.getPersonLabel(p)).includes(normalizedName));
 
     if (!found) {
-      alert('Pessoa não encontrada!');
+      alert('Pessoa nao encontrada!');
       return;
     }
 
-    const nodes = this.buildTree(found.id);
+    this.searchName = this.getPersonLabel(found);
+    this.showSuggestions = false;
+    this.renderPersonTree(found);
+  }
+
+  private renderPersonTree(person: Person): void {
+    const nodes = this.buildTree(person.id, person.id);
     this.renderChart(nodes);
   }
 
@@ -277,10 +372,12 @@ export class VisualizerTreeComponent implements OnInit {
 
         return `<div style="
           font-family:sans-serif;
-          box-shadow:0 2px 8px rgba(0,0,0,0.12);
+          box-shadow:${n.isSelected ? '0 0 0 4px rgba(9,105,56,0.22), 0 12px 28px rgba(9,105,56,0.18)' : '0 2px 8px rgba(0,0,0,0.12)'};
+          border:${n.isSelected ? '2px solid #096938' : '0'};
           border-radius:12px;
           background:#fff;
           overflow:hidden;">
+          ${n.isSelected ? '<div style="padding:5px 8px;background:#096938;color:#fff;font-size:11px;font-weight:700;text-align:center;letter-spacing:.02em;">Pessoa selecionada</div>' : ''}
           ${inner}
         </div>`;
       })
@@ -288,6 +385,7 @@ export class VisualizerTreeComponent implements OnInit {
       .linkUpdate(function (this: SVGPathElement, d: any) {
         const isFromPhantom = d.source?.data?.id === PHANTOM_ID;
         (this as SVGPathElement).style.stroke = isFromPhantom ? 'transparent' : '#cbd5e1';
+        (this as SVGPathElement).style.strokeDasharray = '0';
         (this as SVGPathElement).style.strokeWidth = isFromPhantom ? '0' : '2';
       })
 
