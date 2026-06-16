@@ -5,6 +5,82 @@
     <p>Registre informacoes do associado e do conjuge para fortalecer a memoria das familias italianas.</p>
   </header>
 
+  <section class="workflow-card">
+    <div class="workflow-toggle">
+      <button
+        type="button"
+        class="workflow-button"
+        [class.workflow-button-active]="searchMode() === 'register'"
+        (click)="setSearchMode('register')"
+      >
+        Cadastrar nova pessoa
+      </button>
+      <button
+        type="button"
+        class="workflow-button"
+        [class.workflow-button-active]="searchMode() === 'search'"
+        (click)="setSearchMode('search')"
+      >
+        Pesquisar pessoa cadastrada
+      </button>
+    </div>
+    <p class="workflow-helper">
+      Antes de seguir com um novo cadastro, voce pode procurar nomes parecidos para evitar duplicidade causada por letras trocadas, como s/z ou consoantes duplicadas.
+    </p>
+    @if (peopleLookupError()) {
+      <p class="feedback feedback-error">{{ peopleLookupError() }}</p>
+    }
+  </section>
+
+  @if (searchMode() === 'search') {
+    <section class="search-panel">
+      <div class="search-card">
+        <label for="buscarPessoaExistente">Buscar pessoa ja cadastrada</label>
+        <input
+          id="buscarPessoaExistente"
+          type="text"
+          [value]="searchQuery()"
+          (input)="updateSearchQuery($any($event.target).value)"
+          placeholder="Digite nome ou sobrenome"
+        />
+        <small>Busca aproximada ativada para ajudar com variacoes de escrita.</small>
+      </div>
+
+      @if (isLoadingPeople()) {
+        <p class="lookup-muted">Carregando pessoas cadastradas...</p>
+      } @else if (searchQuery().trim().length < 2) {
+        <p class="lookup-muted">Digite ao menos 2 caracteres para pesquisar.</p>
+      } @else if (searchResults().length === 0) {
+        <p class="lookup-muted">Nenhuma pessoa semelhante encontrada.</p>
+      } @else {
+        <div class="lookup-list">
+          @for (person of visibleSearchResults(); track person.id) {
+            <article class="lookup-item">
+              <strong>{{ getPersonDisplayName(person) }}</strong>
+              <span>ID {{ person.id }}</span>
+              <small>Nascimento: {{ formatLookupDate(person.data_nascimento) }}</small>
+              @if (person.observacoes) {
+                <p>{{ person.observacoes }}</p>
+              }
+              <div class="lookup-actions">
+                <button type="button" class="small-action-button" (click)="useFoundPerson(person, 'titular')">Usar como titular</button>
+                <button type="button" class="small-action-button" (click)="useFoundPerson(person, 'conjuge')">Usar como conjuge</button>
+              </div>
+            </article>
+          }
+        </div>
+        @if (searchResults().length > visibleSearchResults().length) {
+          <button
+            type="button"
+            class="load-more-button"
+            (click)="openLookupModal('Pessoas encontradas', 'both', searchResults())"
+          >
+            Carregar mais
+          </button>
+        }
+      }
+    </section>
+  } @else {
   <form class="registration-grid" [formGroup]="cadastroForm" (ngSubmit)="salvarCadastro()">
     @if (submitError()) {
       <p class="feedback feedback-error">{{ submitError() }}</p>
@@ -27,19 +103,48 @@
       <div class="field-grid two-columns">
         <div class="field">
           <label for="nome">Nome</label>
-          <input id="nome" formControlName="nome" type="text" />
+          <input id="nome" formControlName="nome" type="text" (input)="updateTitularLookup()" />
           @if (hasError('nome', 'required')) {
             <small class="field-error">Nome do titular e obrigatorio.</small>
           }
         </div>
         <div class="field">
           <label for="sobrenome">Sobrenome</label>
-          <input id="sobrenome" formControlName="sobrenome" type="text" />
+          <input id="sobrenome" formControlName="sobrenome" type="text" (input)="updateTitularLookup()" />
           @if (hasError('sobrenome', 'required')) {
             <small class="field-error">Sobrenome do titular e obrigatorio.</small>
           }
         </div>
       </div>
+      @if (!parentRegistrationLocked() && !selectedExistingTitular() && titularSuggestions().length > 0) {
+        <div class="suggestion-box">
+          <span class="suggestion-title">Possiveis cadastros ja existentes</span>
+          <div class="suggestion-list">
+            @for (person of visibleTitularSuggestions(); track person.id) {
+              <article class="suggestion-item">
+                <strong>{{ getPersonDisplayName(person) }}</strong>
+                <span>ID {{ person.id }} • Nascimento: {{ formatLookupDate(person.data_nascimento) }}</span>
+                <button type="button" class="small-action-button" (click)="useFoundPerson(person, 'titular')">Usar esta pessoa encontrada</button>
+              </article>
+            }
+          </div>
+          @if (titularSuggestions().length > visibleTitularSuggestions().length) {
+            <button
+              type="button"
+              class="load-more-button compact"
+              (click)="openLookupModal('Possiveis titulares encontrados', 'titular', titularSuggestions())"
+            >
+              Carregar mais
+            </button>
+          }
+        </div>
+      }
+      @if (selectedExistingTitular(); as person) {
+        <div class="selected-person-banner">
+          <strong>Titular existente selecionado:</strong> {{ getPersonDisplayName(person) }} (ID {{ person.id }})
+          <button type="button" class="link-action-button" (click)="clearSelectedExistingPerson('titular')">Trocar pessoa</button>
+        </div>
+      }
 
       <div class="field-grid two-columns">
         <div class="field">
@@ -104,13 +209,42 @@
       <div class="field-grid two-columns">
         <div class="field">
           <label for="conjugeNome">Nome</label>
-          <input id="conjugeNome" formControlName="conjugeNome" type="text" />
+          <input id="conjugeNome" formControlName="conjugeNome" type="text" (input)="updateConjugeLookup()" />
         </div>
         <div class="field">
           <label for="conjugeSobrenome">Sobrenome</label>
-          <input id="conjugeSobrenome" formControlName="conjugeSobrenome" type="text" />
+          <input id="conjugeSobrenome" formControlName="conjugeSobrenome" type="text" (input)="updateConjugeLookup()" />
         </div>
       </div>
+      @if (!parentRegistrationLocked() && !selectedExistingConjuge() && conjugeSuggestions().length > 0) {
+        <div class="suggestion-box">
+          <span class="suggestion-title">Possiveis conjuge ja cadastrados</span>
+          <div class="suggestion-list">
+            @for (person of visibleConjugeSuggestions(); track person.id) {
+              <article class="suggestion-item">
+                <strong>{{ getPersonDisplayName(person) }}</strong>
+                <span>ID {{ person.id }} • Nascimento: {{ formatLookupDate(person.data_nascimento) }}</span>
+                <button type="button" class="small-action-button" (click)="useFoundPerson(person, 'conjuge')">Usar esta pessoa encontrada</button>
+              </article>
+            }
+          </div>
+          @if (conjugeSuggestions().length > visibleConjugeSuggestions().length) {
+            <button
+              type="button"
+              class="load-more-button compact"
+              (click)="openLookupModal('Possiveis conjuges encontrados', 'conjuge', conjugeSuggestions())"
+            >
+              Carregar mais
+            </button>
+          }
+        </div>
+      }
+      @if (selectedExistingConjuge(); as person) {
+        <div class="selected-person-banner">
+          <strong>Conjuge existente selecionado:</strong> {{ getPersonDisplayName(person) }} (ID {{ person.id }})
+          <button type="button" class="link-action-button" (click)="clearSelectedExistingPerson('conjuge')">Trocar pessoa</button>
+        </div>
+      }
 
       <div class="field-grid two-columns">
         <div class="field">
@@ -175,6 +309,7 @@
       }
     </div>
   </form>
+  }
 
   @if (childRegistrationOpen()) {
     <section class="children-panel">
@@ -274,5 +409,39 @@
         </section>
       }
     </section>
+  }
+
+  @if (lookupModalOpen()) {
+    <div class="lookup-modal-backdrop" role="presentation" (click)="closeLookupModal()">
+      <section class="lookup-modal" role="dialog" aria-modal="true" aria-labelledby="lookupModalTitle" (click)="$event.stopPropagation()">
+        <div class="lookup-modal-header">
+          <div>
+            <h2 id="lookupModalTitle">{{ lookupModalTitle() }}</h2>
+            <p>{{ lookupModalResults().length }} resultados aproximados</p>
+          </div>
+          <button type="button" class="modal-close-button" aria-label="Fechar modal" (click)="closeLookupModal()">x</button>
+        </div>
+
+        <div class="lookup-modal-list">
+          @for (person of lookupModalResults(); track person.id) {
+            <article class="lookup-item">
+              <strong>{{ getPersonDisplayName(person) }}</strong>
+              <span>ID {{ person.id }} â€¢ Nascimento: {{ formatLookupDate(person.data_nascimento) }}</span>
+              @if (person.observacoes) {
+                <p>{{ person.observacoes }}</p>
+              }
+              <div class="lookup-actions">
+                @if (lookupModalTarget() === 'both' || lookupModalTarget() === 'titular') {
+                  <button type="button" class="small-action-button" (click)="useFoundPerson(person, 'titular')">Usar como titular</button>
+                }
+                @if (lookupModalTarget() === 'both' || lookupModalTarget() === 'conjuge') {
+                  <button type="button" class="small-action-button" (click)="useFoundPerson(person, 'conjuge')">Usar como conjuge</button>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+    </div>
   }
 </main>
