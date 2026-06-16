@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { AuthService } from './core/services/auth';
 
 type AppMenuItem = {
   tag: string;
@@ -15,9 +16,13 @@ type AppMenuItem = {
   styleUrl: './app.scss'
 })
 export class App {
+  private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   protected readonly currentUrl = signal(this.router.url);
-  protected readonly showAppMenu = computed(() => !this.currentUrl().startsWith('/login'));
+  protected readonly showAppMenu = computed(() => {
+    const url = this.currentUrl();
+    return this.authService.isAuthenticated() && !url.startsWith('/login');
+  });
 
   protected readonly menuItems: AppMenuItem[] = [
     {

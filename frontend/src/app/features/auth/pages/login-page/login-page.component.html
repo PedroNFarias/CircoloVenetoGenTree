@@ -1,5 +1,4 @@
 <main class="login-page">
-  <a routerLink="/menu" class="back-to-menu">Voltar ao menu</a>
   <section class="brand-panel">
     <p class="tag">Associazione Culturale</p>
     <h1>Circolo Veneto</h1>
@@ -34,9 +33,6 @@
       @if (hasError('senha', 'required')) {
         <small class="field-error">Informe a senha.</small>
       }
-      @if (hasError('senha', 'minlength')) {
-        <small class="field-error">A senha deve ter ao menos 6 caracteres.</small>
-      }
 
       <label class="checkbox-label" for="lembrarAcesso">
         <input id="lembrarAcesso" type="checkbox" formControlName="lembrarAcesso" />
@@ -44,6 +40,9 @@
       </label>
 
       <button type="submit" [disabled]="isSubmitting()">{{ isSubmitting() ? 'Entrando...' : 'Entrar' }}</button>
+      <button type="button" class="guest-button" (click)="accessWithoutLogin()" [disabled]="isSubmitting()">
+        Entrar sem login
+      </button>
     </form>
   </section>
 </main>

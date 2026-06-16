@@ -22,6 +22,7 @@ pnpm-debug.log*
 .env
 .env.*
 !.env.example
+backend/src/config/env.ts
 
 # OS/editor files
 .DS_Store

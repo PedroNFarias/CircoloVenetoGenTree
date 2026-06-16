@@ -8,28 +8,6 @@
     linear-gradient(140deg, #eaf5ee 0%, #f5fbf7 52%, #fff 100%);
 }
 
-.back-to-menu {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  z-index: 2;
-  min-height: 2.4rem;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 1rem;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 88%);
-  border: 1px solid rgb(17 17 17 / 8%);
-  color: #8d1111;
-  text-decoration: none;
-  font-weight: 700;
-  box-shadow: 0 10px 18px rgb(17 17 17 / 8%);
-}
-
-.back-to-menu:hover {
-  text-decoration: underline;
-}
-
 .brand-panel {
   padding: clamp(2rem, 5vw, 4.5rem);
   background:
@@ -182,6 +160,16 @@
     transform: none;
     box-shadow: none;
     opacity: 0.78;
+  }
+
+  .guest-button {
+    background: #fff;
+    color: #096938;
+    border: 1px solid rgb(0 146 70 / 28%);
+  }
+
+  .guest-button:hover {
+    box-shadow: 0 12px 22px rgb(17 17 17 / 10%);
   }
 }
 
