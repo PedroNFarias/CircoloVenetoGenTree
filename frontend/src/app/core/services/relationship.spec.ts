@@ -1,13 +1,16 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 
-import { Relationship } from './relationship';
+import { RelationshipService } from './relationship';
 
-describe('Relationship', () => {
-  let service: Relationship;
+describe('RelationshipService', () => {
+  let service: RelationshipService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
-    service = TestBed.inject(Relationship);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient()]
+    });
+    service = TestBed.inject(RelationshipService);
   });
 
   it('should be created', () => {

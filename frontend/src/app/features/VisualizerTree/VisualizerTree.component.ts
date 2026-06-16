@@ -184,7 +184,7 @@ export class VisualizerTreeComponent implements OnInit {
     return [...new Set(roots)];
   }
 
-  buildTree(rootId: number): ChartNode[] {
+  buildTree(rootId: number, selectedPersonId: number = rootId): ChartNode[] {
     const nodes: ChartNode[] = [];
     const visited = new Set<number>();
     const personMap = new Map(this.people.map(p => [p.id, p]));

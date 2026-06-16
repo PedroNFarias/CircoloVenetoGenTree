@@ -4,21 +4,21 @@ import { inject } from '@angular/core';
 import { signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth';
 
 @Component({
   selector: 'app-login-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './login-page.component.html',
   styleUrl: './login-page.component.scss'
 })
 export class LoginPageComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   protected readonly isSubmitting = signal(false);
@@ -26,7 +26,7 @@ export class LoginPageComponent {
 
   protected readonly loginForm = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    senha: ['', [Validators.required, Validators.minLength(6)]],
+    senha: ['', [Validators.required]],
     lembrarAcesso: [true]
   });
 
@@ -48,13 +48,11 @@ export class LoginPageComponent {
     const payload = this.loginForm.getRawValue();
 
     this.authService
-      .login({ email: payload.email, senha: payload.senha })
+      .login({ email: payload.email, senha: payload.senha }, payload.lembrarAcesso)
       .pipe(finalize(() => this.isSubmitting.set(false)))
       .subscribe({
-        next: (usuario) => {
-          const storage = payload.lembrarAcesso ? localStorage : sessionStorage;
-          storage.setItem('usuarioLogado', JSON.stringify(usuario));
-          void this.router.navigateByUrl('/menu');
+        next: () => {
+          void this.router.navigateByUrl(this.getReturnUrl());
         },
         error: (error: unknown) => {
           const message =
@@ -64,5 +62,21 @@ export class LoginPageComponent {
           this.errorMessage.set(message);
         }
       });
+  }
+
+  protected accessWithoutLogin(): void {
+    this.errorMessage.set('');
+    this.authService.loginAsGuest();
+    void this.router.navigateByUrl(this.getReturnUrl());
+  }
+
+  private getReturnUrl(): string {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+
+    if (!returnUrl || returnUrl === '/login') {
+      return '/menu';
+    }
+
+    return returnUrl;
   }
 }
