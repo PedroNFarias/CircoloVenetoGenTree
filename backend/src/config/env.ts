@@ -18,5 +18,5 @@ export const env = {
   dbPort: Number(requireEnv("DB_PORT", "5432")),
   dbName: requireEnv("DB_NAME", "postgres"),
   dbUser: requireEnv("DB_USER", "postgres"),
-  dbPassword: requireEnv("DB_PASSWORD", "asf2000")
+  dbPassword: requireEnv("DB_PASSWORD", "30abril01")
 };

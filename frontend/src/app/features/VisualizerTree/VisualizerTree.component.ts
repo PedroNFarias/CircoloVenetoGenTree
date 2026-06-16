@@ -184,7 +184,7 @@ export class VisualizerTreeComponent implements OnInit {
     return [...new Set(roots)];
   }
 
-  buildTree(rootId: number, selectedPersonId: number): ChartNode[] {
+  buildTree(rootId: number): ChartNode[] {
     const nodes: ChartNode[] = [];
     const visited = new Set<number>();
     const personMap = new Map(this.people.map(p => [p.id, p]));
@@ -372,12 +372,10 @@ export class VisualizerTreeComponent implements OnInit {
 
         return `<div style="
           font-family:sans-serif;
-          box-shadow:${n.isSelected ? '0 0 0 4px rgba(9,105,56,0.22), 0 12px 28px rgba(9,105,56,0.18)' : '0 2px 8px rgba(0,0,0,0.12)'};
-          border:${n.isSelected ? '2px solid #096938' : '0'};
+          box-shadow:0 2px 8px rgba(0,0,0,0.12);
           border-radius:12px;
           background:#fff;
           overflow:hidden;">
-          ${n.isSelected ? '<div style="padding:5px 8px;background:#096938;color:#fff;font-size:11px;font-weight:700;text-align:center;letter-spacing:.02em;">Pessoa selecionada</div>' : ''}
           ${inner}
         </div>`;
       })
