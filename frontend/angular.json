@@ -31,6 +31,7 @@
               }
             ],
             "styles": [
+              "node_modules/family-chart/dist/styles/family-chart.css",
               "src/styles.scss"
             ]
           },
