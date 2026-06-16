@@ -32,6 +32,13 @@ export const routes: Routes = [
         component: PeopleDirectoryPageComponent
     },
     {
+        path: 'edicao-pessoas/:id',
+        canActivate: [authGuard],
+        loadComponent: () =>
+            import('./features/people/pages/person-edit-page/person-edit-page.component')
+                .then((module) => module.PersonEditPageComponent)
+    },
+    {
         path: 'visualizer-tree',
         canActivate: [authGuard],
         component: VisualizerTreeComponent

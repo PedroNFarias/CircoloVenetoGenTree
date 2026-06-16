@@ -255,30 +255,39 @@ export async function updatePerson(req: Request, res: Response): Promise<void> {
   }
 
   const payload = parseResult.data;
+  const fields = [
+    { key: "nome", value: payload.nome },
+    { key: "sobrenome", value: payload.sobrenome },
+    { key: "sexo", value: payload.sexo },
+    { key: "data_nascimento", value: payload.data_nascimento },
+    { key: "data_obito", value: payload.data_obito },
+    { key: "observacoes", value: payload.observacoes }
+  ].filter((field) => Object.prototype.hasOwnProperty.call(payload, field.key));
+
+  if (fields.length === 0) {
+    const existing = await pool.query(`SELECT * FROM "pessoas" WHERE "id" = $1`, [parsedId]);
+
+    if (!existing.rowCount) {
+      res.status(404).json({ message: "Pessoa nao encontrada." });
+      return;
+    }
+
+    res.status(200).json(existing.rows[0]);
+    return;
+  }
+
+  const setClause = fields
+    .map((field, index) => `"${field.key}" = $${index + 2}`)
+    .join(", ");
 
   const result = await pool.query(
     `
       UPDATE "pessoas"
-      SET
-        "nome" = COALESCE($2, "nome"),
-        "sobrenome" = COALESCE($3, "sobrenome"),
-        "sexo" = COALESCE($4, "sexo"),
-        "data_nascimento" = COALESCE($5, "data_nascimento"),
-        "data_obito" = COALESCE($6, "data_obito"),
-        "observacoes" = COALESCE($7, "observacoes"),
-        "updatedAt" = NOW()
+      SET ${setClause}
       WHERE "id" = $1
       RETURNING *
     `,
-    [
-      parsedId,
-      payload.nome ?? null,
-      payload.sobrenome ?? null,
-      payload.sexo ?? null,
-      payload.data_nascimento ?? null,
-      payload.data_obito ?? null,
-      payload.observacoes ?? null
-    ]
+    [parsedId, ...fields.map((field) => field.value ?? null)]
   );
 
   if (!result.rowCount) {

@@ -86,6 +86,7 @@ Passos:
 cd backend
 npm install
 npm run db:apply
+npm run db:seed
 ```
 
 Esse comando usa o script `backend/scripts/apply-schema.js` e recria automaticamente:
@@ -102,6 +103,21 @@ Incluindo:
 - chaves estrangeiras
 - restricoes `UNIQUE`
 - restricao de tipos de relacao em `Relationships`
+
+Para popular o banco com um cenario realista de teste, use tambem:
+
+```bash
+cd backend
+npm run db:seed
+```
+
+Esse seed fica em `backend/sql/sample-data.sql` e recria dados consistentes para:
+
+- login com usuarios de teste
+- cidades e livros
+- pessoas em varias geracoes
+- relacoes de conjuge, pais, filhos e irmaos
+- nomes com pequenas variacoes ortograficas para testar busca fuzzy
 
 ## 4) Criando o Backend (Express + TypeScript)
 

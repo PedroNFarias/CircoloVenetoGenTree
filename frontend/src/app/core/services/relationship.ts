@@ -16,6 +16,10 @@ export class RelationshipService {
   getAllRelationships(): Observable<RelationshipRecord[]> {
     return this.http.get<RelationshipRecord[]>(`${API_BASE_URL}/relationships/getAllRelationships`);
   }
+
+  deleteRelationship(relationshipId: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/relationships/deleteRelationship/${relationshipId}`);
+  }
 }
 
 export interface CreateRelationshipPayload {

@@ -62,6 +62,7 @@
               <h2>{{ getFullName(person) }}</h2>
               <p>ID {{ person.id }}</p>
             </div>
+            <a class="edit-button" [routerLink]="['/edicao-pessoas', person.id]">Editar pessoa</a>
           </div>
 
           <div class="summary-grid">

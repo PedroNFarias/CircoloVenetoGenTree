@@ -1,0 +1,369 @@
+<main class="edit-page">
+  <a routerLink="/menu" class="back-to-menu">Voltar ao menu</a>
+
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Edicao genealogica</p>
+      <h1>Editar pessoa e relacoes</h1>
+      <p>Atualize os dados do perfil e gerencie os vinculos familiares em uma tela separada da consulta.</p>
+    </div>
+    <a routerLink="/consulta-pessoas" class="back-to-directory">Voltar para consulta</a>
+  </header>
+
+  @if (pageError()) {
+    <p class="feedback feedback-error">{{ pageError() }}</p>
+  }
+
+  @if (saveFeedback()) {
+    <p class="feedback feedback-success">{{ saveFeedback() }}</p>
+  }
+
+  @if (isLoading()) {
+    <section class="loading-card">
+      <p>Carregando dados da pessoa...</p>
+    </section>
+  } @else if (selectedPerson(); as person) {
+    <section class="top-layout">
+      <form class="card" [formGroup]="personForm" (ngSubmit)="savePerson()">
+        <div class="card-header">
+          <div>
+            <p class="eyebrow">Perfil principal</p>
+            <h2>{{ getFullName(person) }}</h2>
+            <p>ID {{ person.id }}</p>
+          </div>
+        </div>
+
+        <div class="field-grid two-columns">
+          <div class="field">
+            <label for="nome">Nome</label>
+            <input id="nome" formControlName="nome" type="text" />
+            @if (hasPersonError('nome', 'required')) {
+              <small class="field-error">Nome e obrigatorio.</small>
+            }
+          </div>
+          <div class="field">
+            <label for="sobrenome">Sobrenome</label>
+            <input id="sobrenome" formControlName="sobrenome" type="text" />
+          </div>
+        </div>
+
+        <div class="field-grid two-columns">
+          <div class="field">
+            <label for="dataNascimento">Data de nascimento</label>
+            <input id="dataNascimento" formControlName="dataNascimento" type="date" />
+          </div>
+          <div class="field">
+            <label for="dataObito">Data de obito</label>
+            <input id="dataObito" formControlName="dataObito" type="date" />
+          </div>
+        </div>
+
+        <div class="field-grid two-columns">
+          <div class="field">
+            <label for="sexo">Sexo</label>
+            <select id="sexo" formControlName="sexo">
+              <option value="">Selecione</option>
+              <option value="M">Masculino</option>
+              <option value="F">Feminino</option>
+              <option value="O">Outro</option>
+            </select>
+          </div>
+          <div class="summary-box">
+            <span>Nascimento atual</span>
+            <strong>{{ formatDate(person.data_nascimento) }}</strong>
+            <small>Obito: {{ formatDate(person.data_obito) }}</small>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="observacoes">Observacoes</label>
+          <textarea id="observacoes" formControlName="observacoes" rows="5"></textarea>
+        </div>
+
+        <div class="actions actions-left">
+          <button type="submit" [disabled]="isSaving()">{{ isSaving() ? 'Salvando...' : 'Salvar alteracoes' }}</button>
+        </div>
+      </form>
+
+      <section class="card relation-overview">
+        <div class="card-header">
+          <div>
+            <p class="eyebrow">Resumo de relacoes</p>
+            <h2>Vinculos atuais</h2>
+          </div>
+        </div>
+
+        <div class="summary-grid">
+          <article class="summary-item">
+            <span>Pais</span>
+            <strong>{{ parentRelations().length }}</strong>
+          </article>
+          <article class="summary-item">
+            <span>Filhos</span>
+            <strong>{{ childRelations().length }}</strong>
+          </article>
+          <article class="summary-item">
+            <span>Conjuges</span>
+            <strong>{{ spouseRelations().length }}</strong>
+          </article>
+          <article class="summary-item">
+            <span>Irmaos</span>
+            <strong>{{ siblingRelations().length }}</strong>
+          </article>
+        </div>
+
+        <p class="helper-text">Se voce remover uma relacao aqui, o vinculo inverso tambem sera removido automaticamente.</p>
+      </section>
+    </section>
+
+    @if (relationError()) {
+      <p class="feedback feedback-error">{{ relationError() }}</p>
+    }
+
+    @if (relationFeedback()) {
+      <p class="feedback feedback-success">{{ relationFeedback() }}</p>
+    }
+
+    <section class="management-layout">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <p class="eyebrow">Relacionar cadastro existente</p>
+            <h2>Usar pessoa ja cadastrada</h2>
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="existingRelationType">Tipo de relacao</label>
+            <select id="existingRelationType" [formControl]="existingRelationForm.controls.relationType">
+              @for (option of relationOptions; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+          <p class="helper-text">{{ selectedExistingRelationLabel() }}</p>
+          <div class="field">
+            <label for="existingRelationQuery">Buscar pessoa</label>
+            <input
+              id="existingRelationQuery"
+              type="text"
+              [value]="existingRelationForm.controls.query.value"
+              (input)="updateExistingRelationQuery($any($event.target).value)"
+              placeholder="Digite nome ou sobrenome"
+            />
+          </div>
+        </div>
+
+        @if (existingLookupError()) {
+          <p class="inline-error">{{ existingLookupError() }}</p>
+        }
+
+        @if (existingRelationForm.controls.query.value.trim().length >= 2) {
+          @if (existingLookupResults().length === 0) {
+            <p class="helper-text">Nenhuma pessoa encontrada para esse termo.</p>
+          } @else {
+            <div class="lookup-list">
+              @for (match of existingLookupResults(); track match.id) {
+                <article class="lookup-item">
+                  <div>
+                    <strong>{{ getFullName(match) }}</strong>
+                    <span>ID {{ match.id }} • Nascimento: {{ formatDate(match.data_nascimento) }}</span>
+                    @if (match.observacoes) {
+                      <p>{{ match.observacoes }}</p>
+                    }
+                  </div>
+                  <button
+                    type="button"
+                    class="small-action-button"
+                    [disabled]="isSavingExistingRelation()"
+                    (click)="addExistingRelation(match)"
+                  >
+                    {{ isSavingExistingRelation() ? 'Vinculando...' : 'Vincular' }}
+                  </button>
+                </article>
+              }
+            </div>
+          }
+        } @else {
+          <p class="helper-text">Digite ao menos 2 caracteres para procurar alguem ja existente.</p>
+        }
+      </section>
+
+      <form class="card" [formGroup]="newRelationForm" (ngSubmit)="addNewRelation()">
+        <div class="card-header">
+          <div>
+            <p class="eyebrow">Novo cadastro relacionado</p>
+            <h2>Criar e vincular nova pessoa</h2>
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="newRelationType">Tipo de relacao</label>
+            <select id="newRelationType" formControlName="relationType">
+              @for (option of relationOptions; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+          <p class="helper-text">{{ selectedNewRelationLabel() }}</p>
+        </div>
+
+        <div class="field-grid two-columns">
+          <div class="field">
+            <label for="newRelationNome">Nome</label>
+            <input id="newRelationNome" formControlName="nome" type="text" />
+            @if (hasNewRelationError('nome', 'required')) {
+              <small class="field-error">Nome e obrigatorio.</small>
+            }
+          </div>
+          <div class="field">
+            <label for="newRelationSobrenome">Sobrenome</label>
+            <input id="newRelationSobrenome" formControlName="sobrenome" type="text" />
+          </div>
+        </div>
+
+        <div class="field-grid two-columns">
+          <div class="field">
+            <label for="newRelationDataNascimento">Data de nascimento</label>
+            <input id="newRelationDataNascimento" formControlName="dataNascimento" type="date" />
+          </div>
+          <div class="field">
+            <label for="newRelationDataObito">Data de obito</label>
+            <input id="newRelationDataObito" formControlName="dataObito" type="date" />
+          </div>
+        </div>
+
+        <div class="field-grid two-columns">
+          <div class="field">
+            <label for="newRelationSexo">Sexo</label>
+            <select id="newRelationSexo" formControlName="sexo">
+              <option value="">Selecione</option>
+              <option value="M">Masculino</option>
+              <option value="F">Feminino</option>
+              <option value="O">Outro</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="newRelationObservacoes">Observacoes</label>
+          <textarea id="newRelationObservacoes" formControlName="observacoes" rows="4"></textarea>
+        </div>
+
+        <div class="actions actions-left">
+          <button type="submit" [disabled]="isSavingNewRelation()">
+            {{ isSavingNewRelation() ? 'Salvando...' : 'Criar e vincular' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="relation-sections">
+      <section class="card relation-card">
+        <h2>Pais</h2>
+        @if (parentRelations().length === 0) {
+          <p class="helper-text">Nenhum pai ou mae vinculado.</p>
+        } @else {
+          <div class="relation-list">
+            @for (relation of parentRelations(); track relation.id) {
+              <article class="relation-item">
+                <div>
+                  <strong>{{ getFullName(relation) }}</strong>
+                  <span>ID {{ relation.relatedPersonId }} • Nascimento: {{ formatDate(relation.data_nascimento) }}</span>
+                </div>
+                <button
+                  type="button"
+                  class="remove-button"
+                  [disabled]="removingRelationId() === relation.id"
+                  (click)="removeRelation(relation)"
+                >
+                  {{ removingRelationId() === relation.id ? 'Removendo...' : 'Remover' }}
+                </button>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card relation-card">
+        <h2>Filhos</h2>
+        @if (childRelations().length === 0) {
+          <p class="helper-text">Nenhum filho vinculado.</p>
+        } @else {
+          <div class="relation-list">
+            @for (relation of childRelations(); track relation.id) {
+              <article class="relation-item">
+                <div>
+                  <strong>{{ getFullName(relation) }}</strong>
+                  <span>ID {{ relation.relatedPersonId }} • Nascimento: {{ formatDate(relation.data_nascimento) }}</span>
+                </div>
+                <button
+                  type="button"
+                  class="remove-button"
+                  [disabled]="removingRelationId() === relation.id"
+                  (click)="removeRelation(relation)"
+                >
+                  {{ removingRelationId() === relation.id ? 'Removendo...' : 'Remover' }}
+                </button>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card relation-card">
+        <h2>Conjuges</h2>
+        @if (spouseRelations().length === 0) {
+          <p class="helper-text">Nenhum conjuge vinculado.</p>
+        } @else {
+          <div class="relation-list">
+            @for (relation of spouseRelations(); track relation.id) {
+              <article class="relation-item">
+                <div>
+                  <strong>{{ getFullName(relation) }}</strong>
+                  <span>ID {{ relation.relatedPersonId }} • Nascimento: {{ formatDate(relation.data_nascimento) }}</span>
+                </div>
+                <button
+                  type="button"
+                  class="remove-button"
+                  [disabled]="removingRelationId() === relation.id"
+                  (click)="removeRelation(relation)"
+                >
+                  {{ removingRelationId() === relation.id ? 'Removendo...' : 'Remover' }}
+                </button>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card relation-card">
+        <h2>Irmaos</h2>
+        @if (siblingRelations().length === 0) {
+          <p class="helper-text">Nenhum irmao ou irma vinculado.</p>
+        } @else {
+          <div class="relation-list">
+            @for (relation of siblingRelations(); track relation.id) {
+              <article class="relation-item">
+                <div>
+                  <strong>{{ getFullName(relation) }}</strong>
+                  <span>ID {{ relation.relatedPersonId }} • Nascimento: {{ formatDate(relation.data_nascimento) }}</span>
+                </div>
+                <button
+                  type="button"
+                  class="remove-button"
+                  [disabled]="removingRelationId() === relation.id"
+                  (click)="removeRelation(relation)"
+                >
+                  {{ removingRelationId() === relation.id ? 'Removendo...' : 'Remover' }}
+                </button>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </section>
+  }
+</main>

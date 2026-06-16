@@ -142,6 +142,24 @@
   align-items: start;
 }
 
+.edit-button {
+  min-height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid rgb(0 146 70 / 18%);
+  background: rgb(255 255 255 / 92%);
+  color: #096938;
+  text-decoration: none;
+  font-weight: 700;
+  box-shadow: 0 8px 18px rgb(0 146 70 / 8%);
+}
+
+.edit-button:hover {
+  text-decoration: underline;
+}
+
 .list-header {
   margin-bottom: 0.85rem;
 
