@@ -13,6 +13,7 @@
     "start": "node dist/server.js",
     "db:apply": "node scripts/apply-schema.js",
     "db:seed": "node scripts/apply-sample-data.js",
+    "db:seed:4-generations": "node scripts/apply-seed-4-generations.js",
     "db:migrate:codigo-to-id": "node scripts/rename-codigo-to-id.js"
   },
   "dependencies": {
