@@ -316,7 +316,7 @@
       <div class="children-header">
         <div>
           <p class="eyebrow">Proximo passo</p>
-          <h2>Cadastro de filhos</h2>
+          <h2>Cadastro de parentes</h2>
           <p>{{ coupleSummary() }}</p>
         </div>
         <div class="children-counter">
@@ -324,6 +324,68 @@
           <strong>{{ childrenRegistered().length }}</strong>
         </div>
       </div>
+
+      <section class="card card-highlight relation-card">
+        <h2>Vincular filho existente</h2>
+        <p class="card-description">Use esta area para encontrar uma pessoa ja cadastrada e vincula-la como filho/filha do titular salvo.</p>
+
+        @if (relationSubmitError()) {
+          <p class="feedback feedback-error">{{ relationSubmitError() }}</p>
+        }
+        @if (relationSubmitSuccess()) {
+          <p class="feedback feedback-success">{{ relationSubmitSuccess() }}</p>
+        }
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="relationPersonSearch">Pessoa cadastrada</label>
+            <input
+              id="relationPersonSearch"
+              type="text"
+              [value]="relationSearchQuery()"
+              (input)="updateRelationLookup($any($event.target).value)"
+              placeholder="Digite nome ou sobrenome"
+            />
+          </div>
+        </div>
+
+        @if (selectedRelationPerson(); as person) {
+          <div class="selected-person-banner">
+            <strong>Pessoa selecionada:</strong> {{ getPersonDisplayName(person) }} (ID {{ person.id }})
+            <button type="button" class="link-action-button" (click)="clearSelectedRelationPerson()">Trocar pessoa</button>
+          </div>
+        } @else if (relationSearchQuery().trim().length > 1 && relationSuggestions().length === 0) {
+          <p class="lookup-muted">Nenhuma pessoa semelhante encontrada.</p>
+        } @else if (relationSuggestions().length > 0) {
+          <div class="suggestion-box">
+            <span class="suggestion-title">Pessoas encontradas</span>
+            <div class="suggestion-list">
+              @for (person of visibleRelationSuggestions(); track person.id) {
+                <article class="suggestion-item">
+                  <strong>{{ getPersonDisplayName(person) }}</strong>
+                  <span>ID {{ person.id }} - Nascimento: {{ formatLookupDate(person.data_nascimento) }}</span>
+                  <button type="button" class="small-action-button" (click)="useFoundPerson(person, 'relation')">Selecionar como filho/filha</button>
+                </article>
+              }
+            </div>
+            @if (relationSuggestions().length > visibleRelationSuggestions().length) {
+              <button
+                type="button"
+                class="load-more-button compact"
+                (click)="openLookupModal('Pessoas para relacionar', 'relation', relationSuggestions())"
+              >
+                Carregar mais
+              </button>
+            }
+          </div>
+        }
+
+        <div class="actions inline-actions">
+          <button type="button" [disabled]="isSubmittingChild() || !selectedRelationPerson()" (click)="vincularFilhoExistente()">
+            {{ isSubmittingChild() ? 'Vinculando...' : 'Vincular filho/filha existente' }}
+          </button>
+        </div>
+      </section>
 
       <form class="children-form" [formGroup]="filhoForm" (ngSubmit)="salvarFilho()">
         @if (childSubmitError()) {
@@ -436,6 +498,9 @@
                 }
                 @if (lookupModalTarget() === 'both' || lookupModalTarget() === 'conjuge') {
                   <button type="button" class="small-action-button" (click)="useFoundPerson(person, 'conjuge')">Usar como conjuge</button>
+                }
+                @if (lookupModalTarget() === 'relation') {
+                  <button type="button" class="small-action-button" (click)="useFoundPerson(person, 'relation')">Selecionar como filho/filha</button>
                 }
               </div>
             </article>

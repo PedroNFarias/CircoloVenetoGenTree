@@ -435,6 +435,15 @@
   }
 }
 
+.inline-actions {
+  justify-content: flex-start;
+  padding: 0.35rem 0 0;
+
+  button {
+    min-width: min(280px, 100%);
+  }
+}
+
 .children-panel {
   max-width: 1100px;
   margin: 1.5rem auto 0;
@@ -444,6 +453,10 @@
   border: 1px solid rgb(17 17 17 / 8%);
   box-shadow: 0 18px 40px rgb(17 17 17 / 10%);
   animation: reveal 650ms ease-out;
+}
+
+.relation-card {
+  margin-bottom: 1rem;
 }
 
 .children-header {
