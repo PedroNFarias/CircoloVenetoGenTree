@@ -17,6 +17,14 @@ export class PersonService {
     return this.http.get<PersonRecord[]>(`${API_BASE_URL}/people/getAllPeople`);
   }
 
+  getPersonById(personId: number | string): Observable<PersonRecord> {
+    return this.http.get<PersonRecord>(`${API_BASE_URL}/people/getPersonById/${personId}`);
+  }
+
+  updatePerson(personId: number | string, payload: UpdatePersonPayload): Observable<PersonRecord> {
+    return this.http.put<PersonRecord>(`${API_BASE_URL}/people/updatePerson/${personId}`, payload);
+  }
+
   searchPeople(query: string, limit = 100): Observable<PersonSearchMatch[]> {
     return this.http.get<PersonSearchMatch[]>(`${API_BASE_URL}/people/searchPeople`, {
       params: {
@@ -33,6 +41,15 @@ export class PersonService {
 
 export interface CreatePersonPayload {
   nome: string;
+  sobrenome?: string | null;
+  sexo?: string | null;
+  data_nascimento?: string | null;
+  data_obito?: string | null;
+  observacoes?: string | null;
+}
+
+export interface UpdatePersonPayload {
+  nome?: string | null;
   sobrenome?: string | null;
   sexo?: string | null;
   data_nascimento?: string | null;
