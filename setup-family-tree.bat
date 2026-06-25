@@ -30,7 +30,7 @@ if errorlevel 1 (
 
 echo.
 echo [2/2] Inserindo familia com 4 geracoes...
-call npm run db:seed:4-generations
+call npm run db:seed:sample-data.sql
 if errorlevel 1 (
     echo Erro ao inserir a familia!
     pause

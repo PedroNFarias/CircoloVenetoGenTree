@@ -120,10 +120,10 @@
 }
 
 .tree-panel {
-  min-height: 720px;
+  min-height: 0;
   flex: 1;
-  display: grid;
-  grid-template-rows: auto auto minmax(560px, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid #dce4ee;
   border-radius: 18px;
@@ -135,6 +135,12 @@
     height: 100vh;
     border: 0;
     border-radius: 0;
+
+    .chart-container {
+      height: auto;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
   }
 }
 
@@ -233,7 +239,9 @@
 .chart-container {
   position: relative;
   width: 100%;
-  min-height: 560px;
+  height: clamp(520px, calc(100dvh - 250px), 860px);
+  flex: 0 0 auto;
+  min-height: 520px;
   display: block;
   overflow: hidden;
   --background-color: transparent;
@@ -350,5 +358,10 @@
 
   .view-controls {
     align-self: flex-start;
+  }
+
+  .chart-container {
+    height: clamp(420px, calc(100dvh - 300px), 680px);
+    min-height: 420px;
   }
 }
