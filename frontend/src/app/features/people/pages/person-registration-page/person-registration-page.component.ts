@@ -7,8 +7,8 @@ import { finalize, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { CreatePersonPayload, PersonRecord, PersonSearchMatch, PersonService } from '../../../../core/services/person';
 import { RelationshipService } from '../../../../core/services/relationship';
 
-type LookupContext = 'search' | 'titular' | 'conjuge';
-type LookupModalTarget = 'both' | 'titular' | 'conjuge';
+type LookupContext = 'search' | 'titular' | 'conjuge' | 'relation';
+type LookupModalTarget = 'both' | 'titular' | 'conjuge' | 'relation';
 
 @Component({
   selector: 'app-person-registration-page',
@@ -29,6 +29,8 @@ export class PersonRegistrationPageComponent implements OnInit {
   protected readonly submitSuccess = signal('');
   protected readonly childSubmitError = signal('');
   protected readonly childSubmitSuccess = signal('');
+  protected readonly relationSubmitError = signal('');
+  protected readonly relationSubmitSuccess = signal('');
   protected readonly peopleLookupError = signal('');
   protected readonly childRegistrationOpen = signal(false);
   protected readonly parentRegistrationLocked = signal(false);
@@ -47,12 +49,17 @@ export class PersonRegistrationPageComponent implements OnInit {
   protected readonly titularSobrenomeBusca = signal('');
   protected readonly conjugeNomeBusca = signal('');
   protected readonly conjugeSobrenomeBusca = signal('');
+  protected readonly relationSearchQuery = signal('');
   protected readonly searchResults = signal<PersonSearchMatch[]>([]);
   protected readonly titularSuggestions = signal<PersonSearchMatch[]>([]);
   protected readonly conjugeSuggestions = signal<PersonSearchMatch[]>([]);
+  protected readonly relationSuggestions = signal<PersonSearchMatch[]>([]);
+  protected readonly selectedRelationPerson = signal<PersonRecord | null>(null);
+  protected readonly linkedExistingChildren = signal<PersonRecord[]>([]);
   protected readonly visibleSearchResults = computed(() => this.searchResults().slice(0, 6));
   protected readonly visibleTitularSuggestions = computed(() => this.titularSuggestions().slice(0, 6));
   protected readonly visibleConjugeSuggestions = computed(() => this.conjugeSuggestions().slice(0, 6));
+  protected readonly visibleRelationSuggestions = computed(() => this.relationSuggestions().slice(0, 6));
   protected readonly lookupModalOpen = signal(false);
   protected readonly lookupModalTitle = signal('');
   protected readonly lookupModalTarget = signal<LookupModalTarget>('both');
@@ -61,7 +68,8 @@ export class PersonRegistrationPageComponent implements OnInit {
   private readonly lookupRequestVersion: Record<LookupContext, number> = {
     search: 0,
     titular: 0,
-    conjuge: 0
+    conjuge: 0,
+    relation: 0
   };
 
   protected readonly cadastroForm = this.formBuilder.nonNullable.group({
@@ -139,9 +147,22 @@ export class PersonRegistrationPageComponent implements OnInit {
     }
   }
 
-  protected useFoundPerson(person: PersonRecord, target: 'titular' | 'conjuge'): void {
+  protected updateRelationLookup(value: string): void {
+    this.relationSearchQuery.set(value);
+    this.selectedRelationPerson.set(null);
+    this.schedulePeopleLookup('relation', value);
+  }
+
+  protected useFoundPerson(person: PersonRecord, target: 'titular' | 'conjuge' | 'relation'): void {
     this.searchMode.set('register');
     this.closeLookupModal();
+
+    if (target === 'relation') {
+      this.selectedRelationPerson.set(person);
+      this.relationSearchQuery.set(this.getPersonDisplayName(person));
+      this.relationSuggestions.set([]);
+      return;
+    }
 
     if (target === 'titular') {
       this.selectedExistingTitular.set(person);
@@ -191,6 +212,16 @@ export class PersonRegistrationPageComponent implements OnInit {
 
   protected closeLookupModal(): void {
     this.lookupModalOpen.set(false);
+  }
+
+  protected clearSelectedRelationPerson(resetMessages = true): void {
+    this.selectedRelationPerson.set(null);
+    this.relationSearchQuery.set('');
+    this.relationSuggestions.set([]);
+    if (resetMessages) {
+      this.relationSubmitError.set('');
+      this.relationSubmitSuccess.set('');
+    }
   }
 
   protected preencherDadosTeste(): void {
@@ -243,6 +274,8 @@ export class PersonRegistrationPageComponent implements OnInit {
     this.submitSuccess.set('');
     this.childSubmitError.set('');
     this.childSubmitSuccess.set('');
+    this.relationSubmitError.set('');
+    this.relationSubmitSuccess.set('');
     this.childRegistrationOpen.set(false);
 
     if (this.cadastroForm.invalid) {
@@ -308,6 +341,8 @@ export class PersonRegistrationPageComponent implements OnInit {
           const titularNome = this.composeFullName(titular.nome, titular.sobrenome);
           const conjugeNome = conjugePayload
             ? this.composeFullName(conjugePayload.nome, conjugePayload.sobrenome ?? null)
+            : conjugeExistente
+              ? this.composeFullName(conjugeExistente.nome, conjugeExistente.sobrenome)
             : '';
 
           this.titularId.set(titular.id);
@@ -315,13 +350,14 @@ export class PersonRegistrationPageComponent implements OnInit {
           this.titularNomeCompleto.set(titularNome);
           this.conjugeNomeCompleto.set(conjugeNome);
           this.childrenRegistered.set([]);
+          this.linkedExistingChildren.set([]);
           this.currentChildNumber.set(1);
           this.filhoForm.reset();
           this.childRegistrationOpen.set(true);
           this.coupleSummary.set(
             conjuge
               ? `Casal cadastrado: ${titularNome} e ${conjugeNome}. Agora voce pode registrar os filhos abaixo.`
-              : `Pessoa cadastrada: ${titularNome}. Agora voce pode registrar os filhos abaixo.`
+              : `Pessoa cadastrada: ${titularNome}. Agora voce pode registrar parentes abaixo.`
           );
           this.submitSuccess.set(
             conjuge
@@ -349,6 +385,8 @@ export class PersonRegistrationPageComponent implements OnInit {
     this.submitSuccess.set('');
     this.childSubmitError.set('');
     this.childSubmitSuccess.set('');
+    this.relationSubmitError.set('');
+    this.relationSubmitSuccess.set('');
     this.coupleSummary.set('');
     this.currentChildNumber.set(1);
     this.titularId.set(null);
@@ -356,6 +394,7 @@ export class PersonRegistrationPageComponent implements OnInit {
     this.titularNomeCompleto.set('');
     this.conjugeNomeCompleto.set('');
     this.childrenRegistered.set([]);
+    this.linkedExistingChildren.set([]);
           this.cadastroForm.enable();
           this.cadastroForm.reset();
           this.filhoForm.reset();
@@ -367,8 +406,73 @@ export class PersonRegistrationPageComponent implements OnInit {
     this.conjugeSobrenomeBusca.set('');
     this.titularSuggestions.set([]);
     this.conjugeSuggestions.set([]);
+    this.clearSelectedRelationPerson();
     this.enableTitularFields();
     this.enableConjugeFields();
+  }
+
+  protected vincularFilhoExistente(): void {
+    this.relationSubmitError.set('');
+    this.relationSubmitSuccess.set('');
+    this.childSubmitError.set('');
+    this.childSubmitSuccess.set('');
+
+    const relatedPerson = this.selectedRelationPerson();
+    if (!relatedPerson) {
+      this.relationSubmitError.set('Pesquise e selecione um filho ou filha ja cadastrado.');
+      return;
+    }
+
+    const titularId = this.titularId() === null ? null : Number(this.titularId());
+    if (titularId === null) {
+      this.relationSubmitError.set('Salve o titular antes de vincular filhos.');
+      return;
+    }
+
+    if (Number(relatedPerson.id) === titularId || Number(relatedPerson.id) === Number(this.conjugeId())) {
+      this.relationSubmitError.set('Nao e permitido relacionar uma pessoa com ela mesma.');
+      return;
+    }
+
+    const requests = [
+      this.relationshipService.createRelationship({
+        personId: titularId,
+        relatedPersonId: Number(relatedPerson.id),
+        relationType: 'PARENT'
+      })
+    ];
+
+    if (this.conjugeId() !== null) {
+      requests.push(
+        this.relationshipService.createRelationship({
+          personId: Number(this.conjugeId()),
+          relatedPersonId: Number(relatedPerson.id),
+          relationType: 'PARENT'
+        })
+      );
+    }
+
+    this.isSubmittingChild.set(true);
+
+    forkJoin(requests)
+      .pipe(finalize(() => this.isSubmittingChild.set(false)))
+      .subscribe({
+        next: () => {
+          this.linkedExistingChildren.update((children) => [...children, relatedPerson]);
+          this.relationSubmitSuccess.set(
+            `${this.getPersonDisplayName(relatedPerson)} foi vinculado como filho/filha.`
+          );
+          this.clearSelectedRelationPerson(false);
+        },
+        error: (error: unknown) => {
+          const message =
+            error instanceof HttpErrorResponse && typeof error.error?.message === 'string'
+              ? error.error.message
+              : 'Nao foi possivel criar a relacao. Verifique o backend e tente novamente.';
+
+          this.relationSubmitError.set(message);
+        }
+      });
   }
 
   protected salvarFilho(): void {
@@ -740,6 +844,11 @@ export class PersonRegistrationPageComponent implements OnInit {
 
     if (context === 'titular') {
       this.titularSuggestions.set(results);
+      return;
+    }
+
+    if (context === 'relation') {
+      this.relationSuggestions.set(results);
       return;
     }
 
